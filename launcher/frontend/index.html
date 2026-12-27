@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fenix GTX Launcher</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+  <div class="bg-grid"></div>
+
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar glass">
+      <div class="brand">
+        <div class="logo-ring">
+          <img src="assets/fenix-logo.png" alt="Fenix GTX" class="logo-img" />
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">FENIX <span>GTX</span></div>
+          <div class="brand-sub" id="sidebarVersion">v1.0.0 · Native</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-tab="play">
+          <span class="nav-icon">▶</span>
+          <span data-i18n="nav.play">Главная</span>
+        </button>
+        <button class="nav-item" data-tab="settings">
+          <span class="nav-icon">⚙</span>
+          <span data-i18n="nav.settings">Настройки</span>
+        </button>
+        <button class="nav-item" data-tab="runtimes">
+          <span class="nav-icon">📦</span>
+          <span data-i18n="nav.runtimes">Рантаймы</span>
+          <span class="nav-badge hidden" id="runtimesBadge">!</span>
+        </button>
+        <button class="nav-item" data-tab="updates">
+          <span class="nav-icon">🔥</span>
+          <span data-i18n="nav.updates">Обновления</span>
+          <span class="nav-badge hidden" id="updatesBadge">NEW</span>
+        </button>
+        <button class="nav-item" data-tab="tools">
+          <span class="nav-icon">🛠</span>
+          <span data-i18n="nav.tools">Инструменты</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="lang-switch">
+          <button class="lang-btn active" id="langRu">RU</button>
+          <button class="lang-btn" id="langEn">EN</button>
+        </div>
+        <button class="ghost-link" id="btnGithub">GitHub · Sagzhan6213/FenixGTX ↗</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="content">
+      <!-- Global Download Progress Banner -->
+      <div class="progress-banner glass hidden" id="progressBanner">
+        <div class="progress-top">
+          <span id="progressLabel">Загрузка...</span>
+          <span id="progressMeta">0% · 0.0 MB/s</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- TAB 1: PLAY -->
+      <section class="tab-panel active" id="tab-play">
+        <div class="hero-card glass">
+          <div class="hero-left">
+            <div class="hero-eyebrow" data-i18n="play.eyebrow">NATIVE WAVE 2 · NO-RT OPTIMIZED ENGINE</div>
+            <h1 class="hero-title">Grand Theft Auto VI <span>Fenix GTX</span></h1>
+            <p class="hero-desc" data-i18n="play.desc">
+              Нативный PC-рендер с пропуском 1 013 мёртвых RT-шейдеров, 4-lane mesh weaving,
+              оптимизацией под 6 ГБ VRAM и AMD FSR 3.1.6 Frame Generation без ухудшения графики.
+            </p>
+            <div class="hero-pills" id="hwPills"></div>
+          </div>
+          <div class="hero-right">
+            <div class="mode-toggle">
+              <label data-i18n="play.console">Профиль консоли</label>
+              <div class="segmented" id="consoleToggle">
+                <button data-val="series-s" class="active">Series S (6 ГБ)</button>
+                <button data-val="series-x">Series X</button>
+              </div>
+            </div>
+            <button class="btn-fire btn-launch" id="btnLaunch">
+              <span class="launch-icon">▶</span>
+              <span data-i18n="play.launch">ЗАПУСТИТЬ ИГРУ</span>
+            </button>
+            <button class="btn-outline hidden" id="btnQuickInstall" data-i18n="play.installMissing">
+              Установить Fenix Core и рантаймы
+            </button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Game Path Card -->
+          <div class="card glass">
+            <div class="card-head">
+              <h3 data-i18n="play.gamePath">Путь к игре (game_scarlett_master.exe)</h3>
+              <span class="status-pill" id="gamePathStatus">...</span>
+            </div>
+            <div class="path-row">
+              <input type="text" id="inputGameExe" class="input" placeholder="D:\Games\GTAVI\Grand Theft Auto VI\game_scarlett_master.exe" />
+              <button class="btn-secondary" id="btnBrowseGame" data-i18n="play.browse">Обзор</button>
+            </div>
+            <div class="quick-flags">
+              <label class="check-row">
+                <input type="checkbox" id="chkSkipPreload" />
+                <span data-i18n="play.skipPreload">Пропускать окно предкомпиляции шейдеров при старте</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" id="chkKeepRtHits" />
+                <span data-i18n="play.keepRtHits">Отладка: не пропускать мёртвые ray-hit шейдеры (FENIX_RT_HITS_KEEP=1)</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Components Readiness Card -->
+          <div class="card glass">
+            <div class="card-head">
+              <h3 data-i18n="play.readiness">Готовность компонентов</h3>
+              <button class="btn-tiny" id="btnRefreshState" data-i18n="common.refresh">Обновить</button>
+            </div>
+            <div class="readiness-list" id="readinessList"></div>
+          </div>
+        </div>
+
+        <!-- Hardware & Cache Telemetry -->
+        <div class="card glass">
+          <div class="card-head">
+            <h3 data-i18n="play.telemetry">Диагностика системы и кэша</h3>
+            <span class="muted" id="baseDirLabel"></span>
+          </div>
+          <div class="stats-grid" id="telemetryGrid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: SETTINGS -->
+      <section class="tab-panel" id="tab-settings">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="settings.title">Настройки графики и рендера</h2>
+            <p class="muted" data-i18n="settings.sub">Редактирует data\7952987A\settings.ini с сохранением всех комментариев</p>
+          </div>
+          <div class="preset-bar">
+            <button class="btn-preset" data-preset="gtx6gb" data-i18n="settings.presetGtx">🔥 Пресет GTX 6 ГБ</button>
+            <button class="btn-preset" data-preset="bench" data-i18n="settings.presetBench">📊 Натив (FG OFF)</button>
+            <button class="btn-preset" data-preset="high8gb" data-i18n="settings.presetHigh">⚡ Высокие (8+ ГБ)</button>
+            <button class="btn-fire" id="btnSaveSettings" data-i18n="common.save">Сохранить</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card glass">
+            <h3 data-i18n="settings.displayGroup">Экран и апскейлинг</h3>
+            <div class="form-grid">
+              <div class="field">
+                <label data-i18n="settings.resolution">Разрешение</label>
+                <select id="s_resolution" class="select">
+                  <option value="1280x720">1280×720</option>
+                  <option value="1664x936">1664×936</option>
+                  <option value="1920x1080">1920×1080 (Full HD)</option>
+                  <option value="2560x1440">2560×1440 (2K)</option>
+                  <option value="3440x1440">3440×1440 (Ultrawide)</option>
+                  <option value="3840x2160">3840×2160 (4K)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label data-i18n="settings.fpsCap">Лимит FPS</label>
+                <select id="s_frame_rate" class="select">
+                  <option value="unlimited">Unlimited</option>
+                  <option value="30">30 FPS</option>
+                  <option value="40">40 FPS</option>
+                  <option value="60">60 FPS</option>
+                  <option value="120">120 FPS</option>
+                  <option value="144">144 FPS</option>
+                </select>
+              </div>
+              <div class="field">
+                <label data-i18n="settings.upscaler">Апскейлер</label>
+                <select id="s_upscaler" class="select">
+                  <option value="fsr">AMD FSR 3.1.6 (Рекомендуется)</option>
+                  <option value="dlss">NVIDIA DLSS (Только RTX)</option>
+                  <option value="off">Off (Встроенный TAAU)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label data-i18n="settings.upscalerMode">Качество апскейлинга</label>
+                <select id="s_upscaler_mode" class="select">
+                  <option value="native">Native (100%)</option>
+                  <option value="ultra quality">Ultra Quality (77%)</option>
+                  <option value="quality">Quality (67%)</option>
+                  <option value="balanced">Balanced (58% — 1112×624)</option>
+                  <option value="performance">Performance (50%)</option>
+                  <option value="ultra performance">Ultra Performance (33%)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label data-i18n="settings.sharpening">Резкость FSR/NIS</label>
+                <select id="s_upscaler_sharpening" class="select">
+                  <option value="off">Off</option>
+                  <option value="0.1">0.1</option>
+                  <option value="0.2">0.2 (Рекомендуется)</option>
+                  <option value="0.3">0.3</option>
+                  <option value="0.5">0.5</option>
+                  <option value="0.7">0.7</option>
+                  <option value="1">1.0</option>
+                </select>
+              </div>
+              <div class="field">
+                <label data-i18n="settings.motionBlur">Размытие в движении</label>
+                <select id="s_motion_blur" class="select">
+                  <option value="off">Off</option>
+                  <option value="on">On</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="card glass">
+            <h3 data-i18n="settings.fgVramGroup">Генерация кадров, VRAM и мир</h3>
+            <div class="form-grid">
+              <div class="field">
+                <label data-i18n="settings.fg">Frame Generation</label>
+                <select id="s_frame_generation" class="select">
+                  <option value="off">Off (Нативный FPS)</option>
+                  <option value="2x">2x (Плавные ~60 FPS)</option>
+                  <option value="3x">3x (MVFG)</option>
+                  <option value="4x">4x (MVFG)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label data-i18n="settings.fgBackend">Генератор кадров</label>
+                <select id="s_frame_generator" class="select">
+                  <option value="fsr">AMD FSR 3.1.6 FG</option>
+                  <option value="dlss">NVIDIA DLSS FG (RTX 40/50)</option>
+                  <option value="mvfg">Fenix/Darner MVFG</option>
+                </select>
+              </div>
+              <div class="field">
+                <label data-i18n="settings.textureDetail">Детализация текстур (VRAM)</label>
+                <select id="s_texture_detail" class="select">
+                  <option value="full">Full (8+ ГБ VRAM)</option>
+                  <option value="1 level down">1 level down (Оптимум для 6 ГБ)</option>
+                  <option value="2 levels down">2 levels down (Для 4 ГБ)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label data-i18n="settings.drawDistance">Дальность прорисовки</label>
+                <select id="s_draw_distance" class="select">
+                  <option value="20%">20%</option>
+                  <option value="30%">30%</option>
+                  <option value="40%">40% (Рекомендуется)</option>
+                  <option value="50%">50%</option>
+                  <option value="60%">60%</option>
+                  <option value="70%">70%</option>
+                  <option value="80%">80%</option>
+                  <option value="100%">100%</option>
+                </select>
+              </div>
+              <div class="field">
+                <label data-i18n="settings.crowd">Плотность пешеходов</label>
+                <select id="s_crowd_density" class="select">
+                  <option value="10%">10%</option>
+                  <option value="25%">25%</option>
+                  <option value="50%">50%</option>
+                  <option value="75%">75%</option>
+                  <option value="100%">100%</option>
+                </select>
+              </div>
+              <div class="field">
+                <label data-i18n="settings.traffic">Плотность трафика</label>
+                <select id="s_traffic_density" class="select">
+                  <option value="10%">10%</option>
+                  <option value="25%">25%</option>
+                  <option value="50%">50%</option>
+                  <option value="75%">75%</option>
+                  <option value="100%">100%</option>
+                </select>
+              </div>
+              <div class="field">
+                <label data-i18n="settings.reflex">NVIDIA Reflex</label>
+                <select id="s_reflex" class="select">
+                  <option value="off">Off (Рекомендуется для GTX)</option>
+                  <option value="on">On</option>
+                  <option value="boost">Boost</option>
+                </select>
+              </div>
+              <div class="field">
+                <label data-i18n="settings.cvv">NVAPI CPU-Visible VRAM (ReBAR)</label>
+                <select id="s_nvapi_cvv" class="select">
+                  <option value="default">Default (Авто)</option>
+                  <option value="off">Off</option>
+                  <option value="on">On (Если ReBAR включён в BIOS)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: RUNTIMES -->
+      <section class="tab-panel" id="tab-runtimes">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="runtimes.title">Менеджер рантаймов и ядра</h2>
+            <p class="muted" data-i18n="runtimes.sub">Автоматическая загрузка с официальных источников с проверкой SHA-256</p>
+          </div>
+          <button class="btn-fire" id="btnInstallAllRuntimes" data-i18n="runtimes.installAll">
+            Установить все обязательные
+          </button>
+        </div>
+
+        <div class="runtime-cards" id="runtimeCards"></div>
+      </section>
+
+      <!-- TAB 4: UPDATES -->
+      <section class="tab-panel" id="tab-updates">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="updates.title">Система обновлений GitHub Releases</h2>
+            <p class="muted">github.com/Sagzhan6213/FenixGTX · SHA-256 verification</p>
+          </div>
+          <div class="preset-bar">
+            <div class="segmented" id="channelToggle">
+              <button data-val="stable" class="active">Stable</button>
+              <button data-val="beta">Beta (Pre-release)</button>
+            </div>
+            <button class="btn-secondary" id="btnCheckUpdates" data-i18n="updates.check">Проверить обновления</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card glass">
+            <div class="card-head">
+              <h3 data-i18n="updates.latestRelease">Последний релиз на GitHub</h3>
+              <span class="status-pill" id="updateStatusPill">—</span>
+            </div>
+            <div class="version-compare">
+              <div class="ver-box">
+                <span class="muted" data-i18n="updates.installedCore">Установленное ядро</span>
+                <strong id="verCoreInstalled">—</strong>
+              </div>
+              <div class="ver-box">
+                <span class="muted" data-i18n="updates.installedLauncher">Версия лаунчера</span>
+                <strong id="verLauncherInstalled">v1.0.0</strong>
+              </div>
+              <div class="ver-box accent">
+                <span class="muted" data-i18n="updates.remoteTag">На GitHub</span>
+                <strong id="verRemoteTag">—</strong>
+              </div>
+            </div>
+            <div class="update-actions">
+              <button class="btn-fire" id="btnUpdateCore" disabled data-i18n="updates.updateCore">
+                Скачать / Обновить Fenix Core
+              </button>
+              <button class="btn-outline" id="btnUpdateLauncher" disabled data-i18n="updates.updateLauncher">
+                Обновить fenix-launcher.exe
+              </button>
+            </div>
+          </div>
+
+          <div class="card glass">
+            <div class="card-head">
+              <h3 data-i18n="updates.rollback">Откат версии (бэкапы)</h3>
+              <span class="muted">backups\</span>
+            </div>
+            <p class="muted small" data-i18n="updates.rollbackHint">
+              Перед каждым обновлением предыдущий fenix.exe сохраняется автоматически.
+            </p>
+            <div id="backupList" class="backup-list"></div>
+          </div>
+        </div>
+
+        <div class="card glass">
+          <div class="card-head">
+            <h3 data-i18n="updates.changelog">Список изменений (Changelog)</h3>
+            <button class="btn-tiny" id="btnOpenReleasePage" data-i18n="updates.openGithub">Открыть на GitHub ↗</button>
+          </div>
+          <pre class="changelog-box" id="changelogBox">Нажмите «Проверить обновления» для загрузки информации с GitHub...</pre>
+        </div>
+      </section>
+
+      <!-- TAB 5: TOOLS -->
+      <section class="tab-panel" id="tab-tools">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="tools.title">Инструменты и диагностика</h2>
+            <p class="muted" data-i18n="tools.sub">Настройка драйвера NVIDIA, обслуживание кэша шейдеров и сбор логов</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card glass">
+            <h3>NVIDIA Shader Heap (2048 MiB)</h3>
+            <p class="muted small" data-i18n="tools.nvProfileDesc">
+              Выставляет профиль «Fenix GTX (shader heap)» на 2048 МБ и режим максимальной производительности.
+              Защищает от вылетов 0x887A0005 Device Lost. Потребуются права администратора (UAC).
+            </p>
+            <button class="btn-fire" id="btnNvProfile" data-i18n="tools.nvProfileBtn">
+              Применить nv-profile (2048 МБ)
+            </button>
+          </div>
+
+          <div class="card glass">
+            <h3 data-i18n="tools.logsTitle">Логи и папки</h3>
+            <p class="muted small" data-i18n="tools.logsDesc">
+              Быстрый сбор логов и настроек в ZIP-архив для отправки разработчикам или в баг-репорт на GitHub.
+            </p>
+            <div class="btn-row">
+              <button class="btn-secondary" id="btnZipLogs" data-i18n="tools.zipLogs">Собрать логи в ZIP</button>
+              <button class="btn-outline" id="btnOpenLogs" data-i18n="tools.openLogs">Папка logs\</button>
+              <button class="btn-outline" id="btnOpenSaves" data-i18n="tools.openSaves">Сохранения</button>
+              <button class="btn-outline" id="btnOpenRoot" data-i18n="tools.openRoot">Папка Fenix</button>
+            </div>
+          </div>
+
+          <div class="card glass">
+            <h3 data-i18n="tools.cacheTitle">Обслуживание кэша шейдеров</h3>
+            <p class="muted small" data-i18n="tools.cacheDesc">
+              Очистка устаревших шейдеров после обновлений (безопасно) или сброс скомпилированных пайплайнов (drawn.bin сохранится).
+            </p>
+            <div class="btn-row">
+              <button class="btn-secondary" id="btnClearShaders" data-i18n="tools.clearOld">Очистить старые (clear-shaders)</button>
+              <button class="btn-danger" id="btnResetPipelines" data-i18n="tools.resetPipelines">Сбросить pipelines.bin</button>
+            </div>
+          </div>
+
+          <div class="card glass">
+            <h3 data-i18n="tools.consoleTitle">Журнал действий лаунчера</h3>
+            <pre class="console-box" id="consoleBox">[Fenix GTX Launcher] Ready.</pre>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>

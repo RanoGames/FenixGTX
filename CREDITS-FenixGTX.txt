@@ -1,0 +1,51 @@
+Fenix GTX Native (v1.0.0) — Credits, Attribution & GPL-3.0 Provenance
+=====================================================================
+
+Fenix GTX Native & Fenix GTX Launcher are free software licensed under the
+GNU General Public License, version 3 or later (GPL-3.0-or-later).
+See LICENSE and patches/ included in this repository.
+
+Upstream base and open-source contributions integrated in Fenix GTX Native:
+
+1. Darner Native PC Renderer (commit b71ed85 / v2026.12.25.01)
+   - Upstream: TrustNo1/Darner
+   - License : GPL-3.0-or-later
+   - Provides native PC D3D12 translation, non-DXR 1.1 & non-Resizable BAR
+     support, direct root-table bindings (with_tables), white-dot/cloth/paint
+     fixes, NVIDIA shader heap driver profile, and pipeline precompilation.
+
+2. Per-Material Ray-Hit Shader Rolling-Hash Detection (Wave 1)
+   - Idea/Hash: AURA (https://github.com/nogueiraaaabb/aura, commit 8acfb2d)
+   - Adapted for Darner Native `darner-pack` (`render.pack.skip`) and
+     `darner-pc` (`light.rs`, `programs.rs`, `prepare.rs`), skipping 1,000
+     ray-hit shaders + 13 proven all-miss RT compute passes on non-DXR GPUs.
+   - License : GPL-3.0-or-later
+
+3. 4-Lane Mesh Shader Weaving (`weave.rs` + `by_hash/lanes.rs`, Wave 2)
+   - Upstream: yotikz (commit 1f1711e2)
+   - License : GPL-3.0-or-later
+
+4. Bank-Conflict-Free Histogram Compute Shader (`fd46520032208bed`, Wave 2)
+   - Upstream: recompdev/tequila (dual-form `.hlsl` + `.tabled` for NVIDIA
+     root-table bindings, reducing 143 LDS barriers to 1).
+   - License : GPL-3.0-or-later
+
+5. Non-Resizable BAR Carry Engine Tuning (`carry.rs`, Wave 1)
+   - Author  : Fenix GTX (Sagzhan6213)
+   - Lock-free 8 MiB chunk allocation outside mutex, 16-chunk pool, and
+     contiguous CopyBufferRegion coalescing.
+   - License : GPL-3.0-or-later
+
+6. Fenix GTX Launcher (`launcher/`)
+   - Author  : Sagzhan6213
+   - Built with Tauri 2 (MIT/Apache-2.0), Rust, DXGI/D3D12 hardware probing,
+     GitHub Releases SHA-256 auto-updater, and official runtime downloader.
+   - Downloads official unmodified runtimes directly from:
+     * AMD FidelityFX SDK v2.4.0 (FSR 3.1.6, MIT)
+     * Microsoft DirectX 12 Agility SDK 1.620.2 (Microsoft Redistributable)
+     * Simple DirectMedia Layer SDL3 3.4.20 (zlib)
+     * NVIDIA Streamline SDK 2.14.16 (optional, RTX only)
+
+No game files or copyrighted assets are included in this repository or its
+releases. Fenix GTX is not affiliated with or endorsed by any game developer
+or publisher.

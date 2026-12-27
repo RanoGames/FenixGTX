@@ -1,0 +1,16 @@
+# Build artifacts & release binaries (published via GitHub Releases)
+dist/
+launcher/src-tauri/target/
+*.exe
+*.dll
+*.zip
+*.log
+*.pdb
+.fenix-tmp/
+backups/
+cache/
+data/
+logs/
+native/
+game_path.txt
+fenix-launcher.json

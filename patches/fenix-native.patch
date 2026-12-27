@@ -1,0 +1,807 @@
+﻿diff --git a/apps/darner/Cargo.toml b/apps/darner/Cargo.toml
+index 1d5a0ad..df8b1c4 100644
+--- a/apps/darner/Cargo.toml
++++ b/apps/darner/Cargo.toml
+@@ -1,12 +1,16 @@
+ [package]
+ name = "darner"
+-description = "Makes a Windows program from the title's own files and starts it; and looks into those files."
++description = "Fenix GTX Native — optimized Windows compatibility layer & PC renderer for GTA VI (GTX / 6 GB VRAM / NO-RT)."
+ version.workspace = true
+ edition.workspace = true
+ rust-version.workspace = true
+ license.workspace = true
+ publish.workspace = true
+ 
++[[bin]]
++name = "fenix"
++path = "src/main.rs"
++
+ [dependencies]
+ darner-core.workspace = true
+ darner-pe.workspace = true
+diff --git a/apps/darner/src/header.rs b/apps/darner/src/header.rs
+index 2cdc030..3723682 100644
+--- a/apps/darner/src/header.rs
++++ b/apps/darner/src/header.rs
+@@ -50,7 +50,7 @@ fn flavor(build: &str) -> &'static str {
+ 
+ /// `darner ...`: the build's name, its release line and its commit.
+ fn darner_line(build: &str, commit: &str) -> String {
+-    format!("darner         build {build} ({}), commit {commit}", flavor(build))
++    format!("fenix          build {build} ({}), commit {commit}", flavor(build))
+ }
+ 
+ /// `exe ...`: the program's size and SHA-256, to compare with a release's
+@@ -59,9 +59,9 @@ fn exe_line(exe: Option<(u64, [u8; 32])>) -> String {
+     match exe {
+         Some((bytes, hash)) => {
+             let hex: String = hash.iter().map(|b| format!("{b:02x}")).collect();
+-            format!("exe            darner.exe {bytes} bytes, SHA-256 {hex}")
++            format!("exe            fenix.exe {bytes} bytes, SHA-256 {hex}")
+         }
+-        None => "exe            darner.exe could not be read for its SHA-256".to_owned(),
++        None => "exe            fenix.exe could not be read for its SHA-256".to_owned(),
+     }
+ }
+ 
+diff --git a/apps/darner/src/native.rs b/apps/darner/src/native.rs
+index 3f103b8..58abf0d 100644
+--- a/apps/darner/src/native.rs
++++ b/apps/darner/src/native.rs
+@@ -34,7 +34,7 @@ const BUILD: &str = "b99f876b74d4a77f03af5f878223b27bd647b5c35a79d5decd9f7165042
+ /// Its file.
+ const GAME: &str = "game_scarlett_master.exe";
+ /// The program made: NVIDIA's profile goes by this name.
+-const PROGRAM: &str = "darner.exe";
++const PROGRAM: &str = "fenix.exe";
+ /// What the program's log says once all of ours is in place, and how long a start may take to get there.
+ const BEGINS: &str = "everything is in place; the game begins";
+ const START: Duration = Duration::from_secs(90);
+diff --git a/apps/darner/src/native/making.rs b/apps/darner/src/native/making.rs
+index 4a1d786..724a8ca 100644
+--- a/apps/darner/src/native/making.rs
++++ b/apps/darner/src/native/making.rs
+@@ -54,7 +54,7 @@ pub(super) const STEPS: [Step; 1] = [
+     // table's constants at rows the driver does not know, in the pixel programs behind mesh programs, and twenty-seven compute programs, one for
+     // the squares without stains, the others for reads outside a group's memory; every other is taken from 3's file. The programs for AMD's cards changed with the
+     // word for the kind of card, which got a second half: with another word everything is made again, and nothing is taken from the file before.)
+-    Step { file: "render.pack", tag: b"HUSTLER2", version: 3, nvidia: 4, label: "native.step.programs", room: 2 << 30, make: Some(super::programs::make) },
++    Step { file: "render.pack", tag: b"HUSTLER2", version: 3, nvidia: 5, label: "native.step.programs", room: 2 << 30, make: Some(super::programs::make) },
+ ];
+ 
+ /// The raw forms of the programs behind the reflections, for players who want those (`rr_raw`): the program does without. The other pack stays as it
+diff --git a/apps/darner/src/nvprofile.rs b/apps/darner/src/nvprofile.rs
+index be8e635..534bc0a 100644
+--- a/apps/darner/src/nvprofile.rs
++++ b/apps/darner/src/nvprofile.rs
+@@ -21,7 +21,7 @@ pub const POWER_SETTING: u32 = 0x1057_EB71;
+ /// Its value "Prefer maximum performance" (`PREFERRED_PSTATE_PREFER_MAX`).
+ pub const POWER_PREFER_MAX: u32 = 1;
+ /// Our profile's name.
+-pub const PROFILE: &str = "Darner (shader heap)";
++pub const PROFILE: &str = "Fenix GTX (shader heap)";
+ /// The name the native program gave its profile up to v2026.12.24.04. A PC that has it keeps it (the
+ /// player's own choices for the game may be in it) until [`remove`]. It may hold another program too.
+ const PROFILE_BEFORE: &str = "Hustler";
+diff --git a/apps/darner/src/preload_ui.rs b/apps/darner/src/preload_ui.rs
+index 8db1f17..4bbc9af 100644
+--- a/apps/darner/src/preload_ui.rs
++++ b/apps/darner/src/preload_ui.rs
+@@ -314,7 +314,7 @@ fn stamp(seconds: u64) -> String {
+ }
+ 
+ /// The log file prefix; the five newest of them are kept.
+-const LOG_PREFIX: &str = "darner-preload-";
++const LOG_PREFIX: &str = "fenix-preload-";
+ 
+ /// Where this preload's log goes: `<logs>\darner-preload-<time>-<pid>.log`, the five newest
+ /// of those kept. `None` when the folder cannot be made (the lines then go to the console only).
+@@ -976,7 +976,7 @@ mod window {
+             AdjustWindowRect(&mut r, style, 0);
+             let (w, h) = (r.right - r.left, r.bottom - r.top);
+             let (x, y) = ((GetSystemMetrics(SM_CXSCREEN) - w) / 2, (GetSystemMetrics(SM_CYSCREEN) - h) / 2);
+-            let title = wide(&format!("Darner {}", crate::header::build_name()));
++            let title = wide(&format!("Fenix GTX {}", crate::header::build_name()));
+             let hwnd = CreateWindowExW(
+                 0,
+                 class.as_ptr(),
+diff --git a/crates/darner-pack/src/lib.rs b/crates/darner-pack/src/lib.rs
+index 4797b7f..8dc7307 100644
+--- a/crates/darner-pack/src/lib.rs
++++ b/crates/darner-pack/src/lib.rs
+@@ -177,6 +177,39 @@ pub fn hash(container: &[u8]) -> u64 {
+     u64::from_be_bytes(*blake3::hash(container).as_bytes().first_chunk().expect("thirty-two are more"))
+ }
+ 
++/// Rolling polynomial hash matcher (from AURA `8acfb2d`, GPL-3.0-or-later) that detects the
++/// per-material ray-hit shading compute shaders without embedding title identifiers.
++/// On GPUs without DXR 1.1 (`!card.rays`), every ray misses so these dispatches have nothing to shade.
++pub fn is_ray_hit_shade(container: &[u8]) -> bool {
++    const BASE: u64 = 0x0000_0100_0000_01B3;
++    const LEN: usize = 21;
++    const TARGET: u64 = 0x4F0A_0420_CE2B_D496;
++    if container.len() < LEN + 9 {
++        return false;
++    }
++    let top = (1..LEN).fold(1u64, |p, _| p.wrapping_mul(BASE));
++    let mut h = 0u64;
++    for &b in &container[..LEN] {
++        h = h.wrapping_mul(BASE).wrapping_add(u64::from(b));
++    }
++    let suffix_ok = |at: usize| {
++        container
++            .get(at + LEN..at + LEN + 9)
++            .is_some_and(|w| w[..8].iter().all(u8::is_ascii_hexdigit) && w[8] == b'_')
++    };
++    if h == TARGET && suffix_ok(0) {
++        return true;
++    }
++    for i in LEN..container.len() {
++        h = h.wrapping_sub(u64::from(container[i - LEN]).wrapping_mul(top)).wrapping_mul(BASE).wrapping_add(u64::from(container[i]));
++        let start = i + 1 - LEN;
++        if h == TARGET && suffix_ok(start) {
++            return true;
++        }
++    }
++    false
++}
++
+ /// Says for which card programs are made from now on, in the whole process, and how the renderer lays out its heap.
+ pub fn set_card(card: Card) {
+     emit::set_view_heap_limit(LAST_VIEW);
+@@ -231,7 +264,7 @@ const TURNS: u64 = 0x1f1f_bd86_759b_3da2;
+ 
+ /// Whether the converter makes program `hash` otherwise than for the pack of the version before, beside the [`changed`] ones.
+ fn anew(hash: u64) -> bool {
+-    hash == TURNS || IDLE_READS.contains(&hash)
++    hash == TURNS || IDLE_READS.contains(&hash) || emit::lanes_in_one(hash) > 1
+ }
+ 
+ /// Whether program `hash` has a raw form: for Ray Reconstruction, which wants every ray of a frame as it is, the reflections' rays get numbers of
+@@ -686,6 +719,26 @@ fn each(count: usize, threads: usize, one: &(dyn Fn(usize) + Sync), tell: &dyn F
+     })
+ }
+ 
++/// Resolves the sidecar `.skip` path for `out`, stripping any temporary `.part` suffix.
++fn skip_path_for(out: &Path) -> PathBuf {
++    let name = out.file_name().and_then(|n| n.to_str()).unwrap_or("render.pack");
++    let base = name.strip_suffix(".part").unwrap_or(name);
++    out.with_file_name(format!("{base}.skip"))
++}
++
++/// Writes the sorted 8-byte LE list of `is_ray_hit_shade` shader hashes to `out`.
++pub fn write_no_rt_skip<C: AsRef<[u8]>>(containers: &[(u64, C)], out: &Path) -> std::io::Result<usize> {
++    let mut skip: Vec<u64> = containers.iter().filter(|(_, c)| is_ray_hit_shade(c.as_ref())).map(|(h, _)| *h).collect();
++    skip.sort_unstable();
++    skip.dedup();
++    let mut bytes = Vec::with_capacity(skip.len() * 8);
++    for h in &skip {
++        bytes.extend_from_slice(&h.to_le_bytes());
++    }
++    std::fs::write(out, &bytes)?;
++    Ok(skip.len())
++}
++
+ /// Makes the pack at `out` from `containers`, each with its [`hash`], on `threads` threads. What it has made stays in the folder `work` (on the
+ /// same disk as `out`), where another start goes on from it. `tell` hears how much of how much is done, from this thread. The file is
+ /// there whole or not at all; an error is one of the disk, never of a program.
+@@ -712,7 +765,11 @@ pub fn make<C: AsRef<[u8]> + Sync>(
+     };
+     let taken = |hash| before.as_ref().and_then(|before| before.has(hash, behind.contains(&hash)));
+     let refused: &[u64] = if card.nvidia { &REFUSED } else { &[] };
+-    make_of(containers, card, &taken, refused, work, out, threads, check, tell, &|hash, container| program(hash, container, behind.contains(&hash)))
++    let went = make_of(containers, card, &taken, refused, work, out, threads, check, tell, &|hash, container| program(hash, container, behind.contains(&hash)))?;
++    if !card.rays {
++        let _ = write_no_rt_skip(containers, &skip_path_for(out));
++    }
++    Ok(went)
+ }
+ 
+ /// [`make`] of the raw forms ([`raw_program`]), each under the program's own hash: a pack to stand beside the other.
+diff --git a/crates/darner-shader/src/emit/bitcode.rs b/crates/darner-shader/src/emit/bitcode.rs
+index db59c55..3e45de8 100644
+--- a/crates/darner-shader/src/emit/bitcode.rs
++++ b/crates/darner-shader/src/emit/bitcode.rs
+@@ -11,6 +11,7 @@ use std::hash::{BuildHasherDefault, Hasher};
+ mod fastfp;
+ pub mod opt;
+ mod pairs;
++mod weave;
+ 
+ pub(crate) use fastfp::strict_kind;
+ 
+@@ -314,9 +315,16 @@ pub(crate) struct Module {
+     no_helper_lanes: bool,
+     /// Blocks of a pixel program whose quads run together, as the lowering knows ([`opt::lean`]).
+     whole_quad: std::collections::HashSet<usize>,
++    /// Set by `weave` (`bitcode/weave.rs`): tells `opt` that a `select` with an `undef` arm
++    /// can safely fold to the known arm.
++    woven: bool,
+ }
+ 
+ impl Module {
++    /// Number of instructions emitted so far.
++    pub(super) fn inst_count(&self) -> u32 {
++        self.insts.len() as u32
++    }
+     /// Block `b` of a pixel program runs for whole quads.
+     pub fn mark_whole_quad(&mut self, b: usize) {
+         self.whole_quad.insert(b);
+@@ -1415,6 +1423,17 @@ fn for_each_operand(op: &Op, mut f: impl FnMut(V)) {
+     }
+ }
+ 
++fn operands(op: &Op) -> Vec<V> {
++    match op {
++        Op::Bin(_, a, b) | Op::Cmp(_, a, b) | Op::Store(a, b) | Op::AtomicRmw(_, a, b) => vec![*a, *b],
++        Op::Cast(_, v) | Op::Extract(v, _) | Op::Load(v) => vec![*v],
++        Op::Select(a, b, c) | Op::CmpXchg(a, b, c) => vec![*a, *b, *c],
++        Op::Call(_, args) => args.clone(),
++        Op::Phi(inc) => inc.iter().map(|x| x.0).collect(),
++        Op::Gep(_, p, idx) => std::iter::once(*p).chain(idx.iter().copied()).collect(),
++    }
++}
++
+ fn map_operands(op: &mut Op, mut f: impl FnMut(&mut V)) {
+     match op {
+         Op::Bin(_, a, b) | Op::Cmp(_, a, b) | Op::Store(a, b) | Op::AtomicRmw(_, a, b) => {
+diff --git a/crates/darner-shader/src/emit/bitcode/opt.rs b/crates/darner-shader/src/emit/bitcode/opt.rs
+index a79b011..885a5d6 100644
+--- a/crates/darner-shader/src/emit/bitcode/opt.rs
++++ b/crates/darner-shader/src/emit/bitcode/opt.rs
+@@ -1161,6 +1161,12 @@ impl Module {
+                 None
+             }
+             Op::Select(c, mut t, mut f) => {
++                // A side nothing is known of is never looked at: the other one will do. (Only in a
++                // module `weave` rewrote: the other programs' translations stay as they are.)
++                let none = |v: V| matches!(v, V::Const(i) if self.consts[i as usize].1 == Const::Undef);
++                if self.woven && (none(f) || none(t)) {
++                    return Some(if none(f) { t } else { f });
++                }
+                 if let Some((_, c)) = self.int_k(c) {
+                     return Some(if c != 0 { t } else { f });
+                 }
+diff --git a/crates/darner-shader/src/emit/bitcode/pairs.rs b/crates/darner-shader/src/emit/bitcode/pairs.rs
+index 3ac7899..cec670f 100644
+--- a/crates/darner-shader/src/emit/bitcode/pairs.rs
++++ b/crates/darner-shader/src/emit/bitcode/pairs.rs
+@@ -86,7 +86,7 @@ const MALFORMED: Why = "lane pairs: the paired module is not well formed";
+ 
+ /// Immediate dominators of the graph `succ` from `root` (Cooper, Harvey and Kennedy;
+ /// `usize::MAX` for nodes not reached).
+-fn idoms(succ: &[Vec<usize>], root: usize) -> Vec<usize> {
++pub(super) fn idoms(succ: &[Vec<usize>], root: usize) -> Vec<usize> {
+     let n = succ.len();
+     let mut seen = vec![false; n];
+     let mut post = Vec::new();
+@@ -568,7 +568,7 @@ impl Module {
+     /// reader, or its predecessor for a phi), every phi names each predecessor once, and every
+     /// instruction stands in one block. The rewrite's own check: a module that fails it is
+     /// not written.
+-    fn well_formed(&self) -> Result<(), Why> {
++    pub(super) fn well_formed(&self) -> Result<(), Why> {
+         let (rpo, preds, idom) = self.analyze();
+         let mut place: Vec<Option<(usize, usize)>> = vec![None; self.insts.len()];
+         for &b in &rpo {
+diff --git a/crates/darner-shader/src/emit/by_hash.rs b/crates/darner-shader/src/emit/by_hash.rs
+index d06ba4c..2a221b1 100644
+--- a/crates/darner-shader/src/emit/by_hash.rs
++++ b/crates/darner-shader/src/emit/by_hash.rs
+@@ -521,6 +521,33 @@ fn rule_of(h: u64) -> Option<Rule> {
+     WHOLE.iter().find(|e| e.0 == h).map(|e| e.1)
+ }
+ 
++/// Mesh programs whose threads each carry several lanes (`bitcode/weave.rs`, from `yotikz 1f1711e2`).
++const LANES: &[(u64, u8)] = include!("by_hash/lanes.rs");
++
++/// The lanes a thread of mesh program `h` takes on this host ([`LANES`]); to measure, one with
++/// `DARNER_MESH_LANES=0`, and with 2 or 4 there so many for every mesh program on any card.
++pub fn lanes_in_one(h: u64) -> usize {
++    static ASKED: std::sync::OnceLock<Option<usize>> = std::sync::OnceLock::new();
++    let asked = *ASKED.get_or_init(|| match std::env::var("DARNER_MESH_LANES").as_deref() {
++        Ok("0") => Some(1),
++        Ok("2") => Some(2),
++        Ok("4") => Some(4),
++        _ => None,
++    });
++    if let Some(n) = asked {
++        return n;
++    }
++    if !super::host_nvidia() {
++        return 1;
++    }
++    LANES.iter().find(|e| e.0 == h).map_or(1, |e| usize::from(e.1))
++}
++
++fn scoped_weave_digest() -> &'static [u8; 32] {
++    static DIGEST: std::sync::OnceLock<[u8; 32]> = std::sync::OnceLock::new();
++    scoped_digest(&DIGEST, "weave")
++}
++
+ /// [`rules_for`] of a program no table names.
+ pub const NO_RULES: [u8; 32] = [0; 32];
+ 
+@@ -797,6 +824,13 @@ fn rules_digest_with_scoped(
+         f.bytes(scoped_counted);
+         any = true;
+     }
++    let lanes = lanes_in_one(h);
++    if lanes > 1 {
++        push_tag!(18);
++        f.usize(lanes);
++        f.bytes(scoped_weave_digest());
++        any = true;
++    }
+     if any { *f.0.finalize().as_bytes() } else { NO_RULES }
+ }
+ 
+@@ -898,7 +932,7 @@ mod tests {
+         let scoped = crate::scoped_sources();
+         let aux = crate::aux_sources();
+         assert!(!core.is_empty());
+-        assert_eq!(scoped.len(), 9);
++        assert_eq!(scoped.len(), 10);
+         assert_eq!(aux.len(), 10);
+         for s in scoped {
+             assert!(!core.contains(s), "scoped source leaked into core sources");
+diff --git a/crates/darner-shader/src/emit/mod.rs b/crates/darner-shader/src/emit/mod.rs
+index 22da547..3bf8b82 100644
+--- a/crates/darner-shader/src/emit/mod.rs
++++ b/crates/darner-shader/src/emit/mod.rs
+@@ -103,7 +103,7 @@ mod bitcode;
+ #[cfg(test)]
+ mod buffer_tests;
+ pub(crate) mod by_hash;
+-pub use by_hash::{code_key, rules_for};
++pub use by_hash::{code_key, lanes_in_one, rules_for};
+ pub mod sites;
+ mod container;
+ mod counted;
+diff --git a/crates/darner-shader/src/emit/shader.rs b/crates/darner-shader/src/emit/shader.rs
+index b412611..d396beb 100644
+--- a/crates/darner-shader/src/emit/shader.rs
++++ b/crates/darner-shader/src/emit/shader.rs
+@@ -1032,6 +1032,7 @@ impl Shader {
+         // The clean-up, before anything is declared about the code: a
+         // feature whose last use it removed must not be declared (the
+         // validator compares the flags with what the code uses).
++        let lanes = super::by_hash::lanes_in_one(super::by_hash::current_hash());
+         let passes = super::shader_opt() & super::bitcode::opt::MODULE;
+         if passes != 0 {
+             // (`SCAN` asks for a compute program that requires waves of 32.)
+@@ -1047,7 +1048,7 @@ impl Shader {
+                 self.m.share_address_bounds();
+                 self.m.lean_wraps_as_max();
+             }
+-            if super::lean() {
++            if super::lean() && lanes <= 1 {
+                 self.fold_mesh();
+             }
+             // Nothing but its colours comes of the program, so the tests before it leave what tests after it would: said to the host for
+@@ -1063,6 +1064,16 @@ impl Shader {
+             if self.pixel && super::radeon().is_some() {
+                 self.m.views_of_the_first_lane(VIEW_LIMIT.load(std::sync::atomic::Ordering::Relaxed));
+             }
++            // Several of the group's lanes in one thread, for NVIDIA mesh programs that gain by it
++            // (`yotikz` 1f1711e2 `bitcode/weave.rs`).
++            if lanes > 1
++                && self.mesh.is_some()
++                && let Some([threads, 1, 1]) = self.threads
++                && self.m.weave(lanes, threads).is_ok()
++            {
++                self.threads = Some([threads / lanes as u32, 1, 1]);
++                self.m.optimise_for(passes, false, super::host_amd());
++            }
+             let used = self.m.usage();
+             // (A skip is a wave operation the lowering knew nothing of.)
+             if used.wave_ops {
+diff --git a/crates/darner-shader/src/lib.rs b/crates/darner-shader/src/lib.rs
+index 89e128e..3ce74ec 100644
+--- a/crates/darner-shader/src/lib.rs
++++ b/crates/darner-shader/src/lib.rs
+@@ -56,6 +56,7 @@ pub(crate) const SCOPED_COUNTED: &str = include_str!("emit/counted.rs");
+ /// F1's screen effects (`emit/postfx.rs`): keyed only in the programs they change
+ /// (`emit::postfx_key`).
+ pub(crate) const SCOPED_POSTFX: &str = include_str!("emit/postfx.rs");
++pub(crate) const SCOPED_WEAVE: &str = include_str!("emit/bitcode/weave.rs");
+ 
+ /// The translator's core sources, by which translations kept on disk tell
+ /// whether this translator made them (`darner-gpu` `shader_cache`): a
+@@ -131,6 +132,7 @@ pub fn scoped_sources() -> &'static [&'static str] {
+         SCOPED_PERM,
+         SCOPED_COUNTED,
+         SCOPED_POSTFX,
++        SCOPED_WEAVE,
+     ]
+ }
+ 
+@@ -167,6 +169,7 @@ pub const SWITCHES: &[&str] = &[
+     "DARNER_LOOP_REPORT",
+     "DARNER_MESH_EDGE_FLAGS",
+     "DARNER_MESH_EXACT",
++    "DARNER_MESH_LANES",
+     "DARNER_MOVREL_WATERFALL",
+     "DARNER_OPT_MORE",
+     "DARNER_PAIRED_LANE_READS",
+diff --git a/native/crates/darner-pc/src/panels/f1/look.rs b/native/crates/darner-pc/src/panels/f1/look.rs
+index dfedf34..5674b25 100644
+--- a/native/crates/darner-pc/src/panels/f1/look.rs
++++ b/native/crates/darner-pc/src/panels/f1/look.rs
+@@ -3792,7 +3792,7 @@ fn view(s: &State) -> View {
+         hover_tab: s.menu.look.hover_tab,
+         top: s.menu.look.top.filter(|&(t, ..)| t == tab).map(|(_, top, free)| (top, free)),
+         chinese,
+-        title: "DARNER".to_owned(),
++        title: "FENIX GTX".to_owned(),
+         tabs: tabs.iter().map(|page| {
+             let key = match page.name {
+                 QUICK => "look.section.quick",
+diff --git a/native/crates/darner-pc/src/render/carry.rs b/native/crates/darner-pc/src/render/carry.rs
+index 5ef090b..5098650 100644
+--- a/native/crates/darner-pc/src/render/carry.rs
++++ b/native/crates/darner-pc/src/render/carry.rs
+@@ -24,7 +24,7 @@ const FULL: u64 = 32 << 20;
+ /// The most that is on its way at once: who writes more waits for the card.
+ const MOST: u64 = 256 << 20;
+ /// So many pieces of memory stay when nothing is in them.
+-const KEPT: usize = 8;
++const KEPT: usize = 16;
+ /// So long others may come with the first.
+ const GATHER: Duration = Duration::from_micros(300);
+ 
+@@ -159,15 +159,28 @@ impl Carrier {
+     pub(super) unsafe fn put(&self, to: &ID3D12Resource, at: u64, address: u64, from: *const u8, len: u64) -> Result<bool, String> {
+         let (mut done, mut full) = (0, false);
+         while done < len {
+-            let (cpu, n, writers, wake) = {
++            let (cpu, n, writers, wake) = loop {
+                 let mut b = self.books();
+-                let b = &mut *b;
+-                if b.batch.chunks.is_empty() || b.batch.used >= CHUNK {
+-                    let chunk = b.free.pop().map_or_else(|| self.chunk(), Ok)?;
+-                    b.batch.chunks.push(chunk);
+-                    b.batch.used = 0;
++                let b_ref = &mut *b;
++                if b_ref.batch.chunks.is_empty() || b_ref.batch.used >= CHUNK {
++                    if let Some(chunk) = b_ref.free.pop() {
++                        b_ref.batch.chunks.push(chunk);
++                        b_ref.batch.used = 0;
++                    } else {
++                        // Allocate upload chunk OUTSIDE `self.books()` mutex so recording threads never stall on CreateCommittedResource.
++                        drop(b);
++                        let chunk = self.chunk()?;
++                        let mut b = self.books();
++                        if b.batch.chunks.is_empty() || b.batch.used >= CHUNK {
++                            b.batch.chunks.push(chunk);
++                            b.batch.used = 0;
++                        } else {
++                            b.free.push(chunk);
++                        }
++                        continue;
++                    }
+                 }
+-                let batch = &mut b.batch;
++                let batch = &mut b_ref.batch;
+                 let (chunk, from) = (batch.chunks.len() - 1, batch.used);
+                 let n = (CHUNK - from).min(len - done);
+                 let behind = batch.lies_over(address + done, n);
+@@ -178,7 +191,7 @@ impl Carrier {
+                 full |= batch.bytes >= FULL;
+                 // (Under the lock: who takes the batch waits until these bytes are there.)
+                 batch.writers.fetch_add(1, Relaxed);
+-                (batch.chunks[chunk].cpu + from as usize, n, batch.writers.clone(), std::mem::take(&mut b.asleep))
++                break (batch.chunks[chunk].cpu + from as usize, n, batch.writers.clone(), std::mem::take(&mut b_ref.asleep));
+             };
+             if wake {
+                 self.some.notify_one();
+@@ -286,11 +299,29 @@ impl Carrier {
+         unsafe {
+             l.allocator.Reset().map_err(err("memory for a list of copies"))?;
+             l.list.Reset(&l.allocator, None).map_err(err("a list of copies"))?;
+-            for p in &batch.pieces {
++            let mut idx = 0;
++            while idx < batch.pieces.len() {
++                let p = &batch.pieces[idx];
+                 if p.behind {
+                     one_after_the_other(&l.list);
+                 }
+-                l.list.CopyBufferRegion(&p.to, p.at, &batch.chunks[p.chunk].buffer, p.from, p.len);
++                let mut total = p.len;
++                while idx + 1 < batch.pieces.len() {
++                    let next = &batch.pieces[idx + 1];
++                    if !next.behind
++                        && next.chunk == p.chunk
++                        && next.to == p.to
++                        && next.at == p.at + total
++                        && next.from == p.from + total
++                    {
++                        total += next.len;
++                        idx += 1;
++                    } else {
++                        break;
++                    }
++                }
++                l.list.CopyBufferRegion(&p.to, p.at, &batch.chunks[p.chunk].buffer, p.from, total);
++                idx += 1;
+             }
+             l.list.Close().map_err(err("a list of copies"))?;
+             self.queue.ExecuteCommandLists(&[Some(l.list.cast().map_err(err("a list of copies"))?)]);
+diff --git a/native/crates/darner-pc/src/render/driver_profile.rs b/native/crates/darner-pc/src/render/driver_profile.rs
+index 581ce86..f8f7a43 100644
+--- a/native/crates/darner-pc/src/render/driver_profile.rs
++++ b/native/crates/darner-pc/src/render/driver_profile.rs
+@@ -14,8 +14,8 @@ pub(super) const NVIDIA: u32 = 0x10de;
+ 
+ const SETTING: u32 = 0x001a_bc0f;
+ const ENOUGH: u32 = 1 << 30;
+-/// The profile a program without one gets: the one `darner nv-profile` makes too (`apps/darner/src/nvprofile.rs`), whose `--remove` takes it away.
+-const PROFILE: &str = "Darner (shader heap)";
++/// The profile a program without one gets: the one `fenix nv-profile` makes too (`apps/darner/src/nvprofile.rs`), whose `--remove` takes it away.
++const PROFILE: &str = "Fenix GTX (shader heap)";
+ 
+ /// Answers of the driver's that mean something here.
+ const NO_SUCH_SETTING: i32 = -160;
+diff --git a/native/crates/darner-pc/src/render/light.rs b/native/crates/darner-pc/src/render/light.rs
+index 16c075f..c1b33f0 100644
+--- a/native/crates/darner-pc/src/render/light.rs
++++ b/native/crates/darner-pc/src/render/light.rs
+@@ -19,6 +19,55 @@ const DISTANT: u8 = 2;
+ const PASSES: u8 = 4;
+ /// What the frames before had of the layer one sees through: without rays glasses glow indoors with it.
+ const GLASS: u8 = 8;
++/// Dead ray-hit shading & all-miss RT compute passes when `!rays()` (`DARNER_RT_HITS_KEEP=1` runs them).
++const NO_RT_SKIP: u8 = 16;
++
++/// Proven all-miss RT compute passes when DXR 1.1 is absent (IrradianceCache, RTDistantShadowTrace,
++/// CS_RaytraceShadows_Mixed/Shared — 0-byte write on miss, zero visual impact).
++const ALL_MISS_RT: [u64; 13] = [
++    0x0873_f80d_d84a_3c5c,
++    0x1782_9ac7_1aab_4e8d,
++    0x51ad_a146_938b_49a2,
++    0x5f13_c955_0dc4_ab39,
++    0x5ff1_c28e_b259_04c0,
++    0xa1b2_0bc4_7e3c_9597,
++    0xa53a_7977_fe76_2268,
++    0xa74a_0746_279f_960d,
++    0xafee_a48b_bb99_13ad,
++    0xb58e_b3ca_6ee4_6427,
++    0xe07a_678d_3f79_d4cd,
++    0xe8c9_6235_8d86_2e3f,
++    0xf607_780a_a8e5_02d0,
++];
++
++/// Sorted list of dead no-RT compute shader hashes (13 all-miss RT + up to 1,000 per-material ray-hit
++/// shaders from `render.pack.skip` beside the executable). Empty when rays are on or `DARNER_RT_HITS_KEEP=1`.
++static NO_RT_HASHES: OnceLock<Vec<u64>> = OnceLock::new();
++
++fn no_rt_hashes() -> &'static [u64] {
++    NO_RT_HASHES.get_or_init(|| {
++        if std::env::var("FENIX_RT_HITS_KEEP").is_ok_and(|v| v.trim() == "1")
++            || std::env::var("DARNER_RT_HITS_KEEP").is_ok_and(|v| v.trim() == "1")
++        {
++            return Vec::new();
++        }
++        let mut list = ALL_MISS_RT.to_vec();
++        if let Some(dir) = std::env::current_exe().ok().and_then(|p| p.parent().map(std::path::Path::to_path_buf))
++            && let Ok(bytes) = std::fs::read(dir.join("render.pack.skip"))
++        {
++            for chunk in bytes.chunks_exact(8) {
++                list.push(u64::from_le_bytes(chunk.try_into().expect("8 bytes")));
++            }
++        }
++        list.sort_unstable();
++        list.dedup();
++        tracing::info!(
++            "PC renderer: no-rt: skipping {} dead ray-hit & all-miss RT compute passes (FENIX_RT_HITS_KEEP=1 runs them)",
++            list.len()
++        );
++        list
++    })
++}
+ 
+ const PARTS: [(u64, u8); 9] = [
+     (0x5dc3_b259_8662_2949, WATER),
+@@ -63,7 +112,11 @@ pub(super) fn rays() -> bool {
+         }
+         if !on {
+             tracing::info!("PC renderer: ray tracing is off: nothing is built for rays, and they find nothing");
+-            WITHOUT.fetch_or(GLASS, Relaxed);
++            let mut flags = GLASS;
++            if !no_rt_hashes().is_empty() {
++                flags |= NO_RT_SKIP;
++            }
++            WITHOUT.fetch_or(flags, Relaxed);
+         }
+         on
+     })
+@@ -71,7 +124,19 @@ pub(super) fn rays() -> bool {
+ 
+ /// Which of the passes a pipeline belongs to.
+ pub(super) fn part_of(of: &Pipeline) -> u8 {
+-    part([of.compute, of.mesh, of.vertex, of.pixel])
++    let mut bits = part([of.compute, of.mesh, of.vertex, of.pixel]);
++    if let Some(cs) = of.compute
++        && WITHOUT.load(Relaxed) & NO_RT_SKIP != 0
++        && no_rt_hashes().binary_search(&cs).is_ok()
++    {
++        bits |= NO_RT_SKIP;
++    }
++    bits
++}
++
++/// Whether this pipeline is permanently skipped for the entire run (never compile or dispatch it).
++pub(super) fn permanent_skip(part: u8) -> bool {
++    part & NO_RT_SKIP != 0 && WITHOUT.load(Relaxed) & NO_RT_SKIP != 0
+ }
+ 
+ fn part(programs: [Option<u64>; 4]) -> u8 {
+diff --git a/native/crates/darner-pc/src/render/prepare.rs b/native/crates/darner-pc/src/render/prepare.rs
+index ab23d60..3f56111 100644
+--- a/native/crates/darner-pc/src/render/prepare.rs
++++ b/native/crates/darner-pc/src/render/prepare.rs
+@@ -683,16 +683,22 @@ fn all(
+     let (failed, missing) = (Mutex::new(Vec::<String>::new()), Mutex::new(Vec::<(usize, Missing)>::new()));
+     let (first, never) = (Mutex::new(HashMap::<usize, usize>::new()), AtomicUsize::new(0));
+     let mut looks = |n: usize| look(Far { looked: n as u32, ..Far::default() });
+-    let looked = each(wanted.len(), threads, &mut looks, &|i| match pipelines.missing(&wanted[i].1.0, wanted[i].1.1) {
+-        Ok((Missing::Nothing, _)) => {}
+-        Ok((Missing::Never, _)) => drop(never.fetch_add(1, Relaxed)),
+-        Ok((what, name)) => {
+-            lock(&missing).push((i, what));
+-            if let Some(&at) = suspects.get(&name) {
+-                lock(&first).insert(i, at);
++    let _ = super::light::rays();
++    let looked = each(wanted.len(), threads, &mut looks, &|i| {
++        if super::light::permanent_skip(super::light::part_of(&wanted[i].1.0)) {
++            return;
++        }
++        match pipelines.missing(&wanted[i].1.0, wanted[i].1.1) {
++            Ok((Missing::Nothing, _)) => {}
++            Ok((Missing::Never, _)) => drop(never.fetch_add(1, Relaxed)),
++            Ok((what, name)) => {
++                lock(&missing).push((i, what));
++                if let Some(&at) = suspects.get(&name) {
++                    lock(&first).insert(i, at);
++                }
+             }
++            Err(why) => lock(&failed).push(why),
+         }
+-        Err(why) => lock(&failed).push(why),
+     });
+     let mut missing = missing.into_inner().unwrap_or_else(PoisonError::into_inner);
+     missing.sort_unstable_by_key(|(i, _)| *i);
+@@ -776,8 +782,13 @@ fn all(
+ /// The pipelines that are a program of the pack and nothing else: those of compute. (What draws has a state besides, which only the engine says.) The
+ /// engine creates one of each, and of what a first session has compiled they are most of the work (`docs/PC_RENDER.md`).
+ fn alone(pack: &Pack) -> Vec<Pipeline> {
++    let _ = super::light::rays();
+     let of = |hash| Pipeline { compute: Some(hash), mesh: None, vertex: None, pixel: None, graphics: None };
+-    pack.programs().filter(|(_, stage)| *stage == Stage::Compute).map(|(hash, _)| of(hash)).collect()
++    pack.programs()
++        .filter(|(_, stage)| *stage == Stage::Compute)
++        .map(|(hash, _)| of(hash))
++        .filter(|p| !super::light::permanent_skip(super::light::part_of(p)))
++        .collect()
+ }
+ 
+ /// The order to compile `missing` in (places in `wanted`: [`in_order`]), each with what it costs.
+diff --git a/native/crates/darner-pc/src/render/programs.rs b/native/crates/darner-pc/src/render/programs.rs
+index 3ece3e0..f20c17b 100644
+--- a/native/crates/darner-pc/src/render/programs.rs
++++ b/native/crates/darner-pc/src/render/programs.rs
+@@ -25,7 +25,8 @@ pub(crate) struct Program {
+     /// The engine's words for it.
+     words: Arc<[u8]>,
+     /// As drawn as a rule, and the form that leaves out pixels of each four ([`super::engine::quad_pixels`]).
+-    whole: Arc<Made>,
++    /// `None` when permanently skipped (e.g. dead ray-hit shading passes without DXR 1.1).
++    whole: Option<Arc<Made>>,
+     quad: OnceLock<Arc<Made>>,
+     /// The raw form of a dispatch behind the reflections ([`super::rr::raw`]).
+     raw: Option<Arc<Made>>,
+@@ -108,7 +109,11 @@ impl Programs {
+ 
+     /// Makes what was drawn with in earlier runs, the first of `before` first, and leaves room for what is new. (Behind what a draw waits for.)
+     pub(crate) fn ahead(&self, before: &[Wanted]) {
+-        before.iter().take(self.pipelines.most() * 3 / 4).for_each(|(of, quad)| drop(self.pipelines.prepare(of, *quad)));
++        before
++            .iter()
++            .filter(|(of, _)| !light::permanent_skip(light::part_of(of)))
++            .take(self.pipelines.most() * 3 / 4)
++            .for_each(|(of, quad)| drop(self.pipelines.prepare(of, *quad)));
+     }
+ 
+     /// Makes what runs usually draw with ([`super::usual`]), as far as the room of [`Self::ahead`] goes, behind the `before` of this PC's own runs.
+@@ -126,7 +131,10 @@ impl Programs {
+     /// Has the driver compile what is in this PC's own list ([`super::met`]) and not kept yet: some pipelines more after each run. How many that were.
+     pub(crate) fn keep(&self, list: &Path) -> usize {
+         let all = created::pipelines(list).unwrap_or_default();
+-        all.iter().filter(|of| self.pipelines.keep(of, false) == Ok(true)).count()
++        all.iter()
++            .filter(|of| !light::permanent_skip(light::part_of(of)))
++            .filter(|of| self.pipelines.keep(of, false) == Ok(true))
++            .count()
+     }
+ 
+     /// A turn of the pipelines is over ([`Pipelines::turn`]). Now and then it is written down what was drawn with lately.
+@@ -159,13 +167,18 @@ impl Programs {
+         }
+         let program = match created::pipeline(&words) {
+             Ok(of) => {
+-                let whole = self.pipelines.get(&of, false);
+-                self.note(&of, false, &words);
++                let light = light::part_of(&of);
++                let skip = light::permanent_skip(light);
++                let whole = (!skip).then(|| self.pipelines.get(&of, false));
++                if !skip {
++                    self.note(&of, false, &words);
++                }
+                 // (Not noted: the list is of what the engine described.)
+-                let raw = of.compute.filter(|&hash| (self.has_raw)(hash)).map(|_| self.pipelines.get(&raw_form(&of), false));
++                let raw = (!skip)
++                    .then(|| of.compute.filter(|&hash| (self.has_raw)(hash)).map(|_| self.pipelines.get(&raw_form(&of), false)))
++                    .flatten();
+                 let (samples, sample_mask) = of.graphics.as_ref().map_or((1, 1), |g| (g.samples.Count.max(1), g.sample_mask));
+                 self.counts.objects.fetch_add(1, Relaxed);
+-                let light = light::part_of(&of);
+                 Some(Arc::new(Program { light, role: super::recorder::estimate::role_of(&of), of, words: words.clone(), whole, quad: OnceLock::new(), raw, samples, sample_mask }))
+             }
+             Err(why) => {
+@@ -199,7 +212,7 @@ impl Programs {
+             self.note(&p.of, true, &p.words);
+             self.pipelines.get(&p.of, true)
+         };
+-        let made = if quad { p.quad.get_or_init(with_mask) } else { &p.whole };
++        let made = if quad { p.quad.get_or_init(with_mask) } else { p.whole.as_ref()? };
+         if self.pipelines.want(made) {
+             return Some(made);
+         }
+diff --git a/native/crates/darner-pc/src/update_check.rs b/native/crates/darner-pc/src/update_check.rs
+index 4a29f5c..cbce52c 100644
+--- a/native/crates/darner-pc/src/update_check.rs
++++ b/native/crates/darner-pc/src/update_check.rs
+@@ -4,14 +4,12 @@
+ 
+ use std::os::windows::process::CommandExt;
+ 
+-/// Where new builds are posted: the exe is not attached to releases (the
+-/// repository host's download quota), only announced there.
+-const DOWNLOAD_AT: &str = "https://fluxer.gg/tvbi7U5D";
+-/// The newest release's tag, from the repository host's public API.
+-const LATEST_RELEASE_API: &str = "https://git.gtahub.st/api/v1/repos/TrustNo1/Darner/releases/latest";
++/// Where new Fenix GTX builds are posted.
++const DOWNLOAD_AT: &str = "https://github.com/Sagzhan6213/FenixGTX/releases";
++/// The newest release's tag, from GitHub's public API.
++const LATEST_RELEASE_API: &str = "https://api.github.com/repos/Sagzhan6213/FenixGTX/releases/latest";
+ 
+-/// The release tag a build name stands on: `v2026.12.02.01-3` (three commits
+-/// after the tag) is `v2026.12.02.01`; a name that is no release tag has none.
++/// Parse a `vX.Y.Z` (or `vYYYY.MM.DD.NN`) release tag into numeric components.
+ fn release_of(build: &str) -> Option<&str> {
+     let (tag, since) = build.split_once('-').unwrap_or((build, "0"));
+     if since.is_empty() || !since.bytes().all(|b| b.is_ascii_digit()) {
+@@ -19,15 +17,17 @@ fn release_of(build: &str) -> Option<&str> {
+     }
+     let digits = tag.strip_prefix('v')?;
+     let parts: Vec<&str> = digits.split('.').collect();
+-    (parts.len() == 4 && parts.iter().all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))).then_some(tag)
++    ((parts.len() == 3 || parts.len() == 4) && parts.iter().all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))).then_some(tag)
+ }
+ 
+ /// Whether `latest` (a release tag) is newer than the release `build` stands on.
+-/// Tags are `vYYYY.MM.DD.NN` with fixed widths, so they compare as text.
+ fn newer_release<'a>(build: &str, latest: &'a str) -> Option<&'a str> {
+-    let ours = release_of(build)?;
+-    let theirs = release_of(latest)?;
+-    (theirs.len() == ours.len() && theirs > ours).then_some(theirs)
++    let parse = |t: &str| -> Option<Vec<u64>> {
++        t.strip_prefix('v')?.split('.').map(|p| p.parse::<u64>().ok()).collect()
++    };
++    let ours = parse(release_of(build)?)?;
++    let theirs = parse(release_of(latest)?)?;
++    (theirs > ours).then_some(latest)
+ }
+ 
+ /// The `tag_name` of the API's release JSON.
