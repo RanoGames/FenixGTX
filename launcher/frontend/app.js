@@ -125,7 +125,7 @@ const I18N = {
     "help.title": "Нужна помощь?", "help.desc": "Новости, сборки и помощь в Telegram @fenixgtx или на GitHub Issues.",
     "rt.title": "Рантаймы", "rt.sub": "Официальные библиотеки с проверкой SHA-256",
     "rt.recommended": "Рекомендуется для твоей видеокарты", "rt.optional": "Опционально",
-    "upd.title": "Обновления GitHub Releases", "upd.backups": "Откат версии (backups\\)",
+    "upd.title": "Обновления GitHub Releases", "upd.installed": "Установлена версия", "upd.latest": "Последняя на GitHub", "upd.backups": "Откат версии (backups\\)",
     "upd.backupsSub": "Предыдущий fenix.exe сохраняется автоматически перед обновлением.",
     "logs.title": "Логи",
   },
@@ -150,7 +150,7 @@ const I18N = {
     "help.title": "Need help?", "help.desc": "Updates and support in Telegram @fenixgtx or GitHub Issues. Personal paths are removed.",
     "rt.title": "Runtimes", "rt.sub": "Verified official binaries with SHA-256 checksums",
     "rt.recommended": "Recommended for your GPU", "rt.optional": "Optional",
-    "upd.title": "GitHub Releases Updates", "upd.backups": "Version rollback (backups\\)",
+    "upd.title": "GitHub Releases Updates", "upd.installed": "Installed version", "upd.latest": "Latest on GitHub", "upd.backups": "Version rollback (backups\\)",
     "upd.backupsSub": "Previous fenix.exe is backed up automatically before each update.",
     "logs.title": "Logs",
   }
@@ -487,8 +487,10 @@ function renderAll() {
   const preCap = config.preset_name.charAt(0).toUpperCase() + config.preset_name.slice(1).replace("_", " ");
   $("bottomSummary").textContent = `${preCap}, ${conLabel}, ${upLabel} ${gs.upscaler_mode}${fgLabel}, ${gs.resolution.replace("x", "×")}`;
   $("bottomVer").textContent = state.launcher_version;
-  $("verLauncher").textContent = state.launcher_version;
-  $("verCore").textContent = config.installed_core_version || "—";
+  const coreVer = config.installed_core_version || "";
+  $("verInstalled").textContent = coreVer && coreVer !== state.launcher_version
+    ? `${state.launcher_version} (${lang === "ru" ? "ядро" : "core"} ${coreVer})`
+    : state.launcher_version;
 
   // 5-col Hardware Strip (frame_11)
   $("hwStrip").innerHTML = [
@@ -546,10 +548,10 @@ function renderAll() {
     },
     {
       ok: runtimes.find((r) => r.id === "xess")?.installed,
-      title: "Intel XeSS 3.0.2",
+      title: "Intel XeSS 3.0.2 (SR + FG + XeLL)",
       desc: runtimes.find((r) => r.id === "xess")?.installed
-        ? "xess/libxess.dll verified — artifact-free native XeSS upscaling ready."
-        : "Install Intel XeSS 3.0.2 in Runtimes to unlock native XeSS upscaling.",
+        ? "libxess.dll + libxess_fg.dll + libxell.dll verified — native XeSS-SR & XeSS-FG 2x ready."
+        : "Install Intel XeSS 3.0.2 in Runtimes to unlock native XeSS upscaling & XeSS-FG 2x.",
     },
   ];
   $("recList").innerHTML = recs
@@ -652,13 +654,21 @@ async function checkUpdates(silent = false) {
     $("verRemote").textContent = rel.tag_name + (rel.prerelease ? " (beta)" : "");
     $("changelogBox").textContent = rel.body || rel.name;
     const hasUpd = rel.core_update_available || rel.launcher_update_available;
-    $("updStatusLabel").textContent = hasUpd ? `Update available: ${rel.tag_name}` : `Up to date (${rel.tag_name})`;
-    $("bottomUpdHint").textContent = hasUpd ? `Update ${rel.tag_name} available!` : "Up to date";
+    $("updStatusLabel").textContent = hasUpd
+      ? (lang === "ru" ? `Доступно обновление: ${rel.tag_name}` : `Update available: ${rel.tag_name}`)
+      : (lang === "ru" ? `Актуальная версия (${rel.tag_name})` : `Up to date (${rel.tag_name})`);
+    $("bottomUpdHint").textContent = hasUpd
+      ? (lang === "ru" ? `Доступно ${rel.tag_name}!` : `Update ${rel.tag_name} available!`)
+      : (lang === "ru" ? "Обновлений нет" : "Up to date");
     $("bottomUpdHint").classList.toggle("has-upd", hasUpd);
-    $("btnUpdateCore").disabled = !rel.core_url;
-    $("btnUpdateLauncher").disabled = !rel.launcher_url;
+    const updBtn = $("btnUpdateAll");
+    const canInstall = Boolean(rel.core_url || rel.launcher_url);
+    updBtn.disabled = !hasUpd || !canInstall;
+    updBtn.textContent = hasUpd
+      ? (lang === "ru" ? `↓ Обновить до ${rel.tag_name}` : `↓ Update to ${rel.tag_name}`)
+      : (lang === "ru" ? `✓ Установлена ${rel.tag_name}` : `✓ Up to date (${rel.tag_name})`);
     renderAll();
-    if (!silent) toast(hasUpd ? `GitHub: ${rel.tag_name}` : "Up to date!", "ok");
+    if (!silent) toast(hasUpd ? (lang === "ru" ? `Доступно обновление ${rel.tag_name}` : `GitHub: ${rel.tag_name}`) : (lang === "ru" ? "Установлена последняя версия!" : "Up to date!"), "ok");
   } catch (err) {
     $("updStatusLabel").textContent = "Offline / Error";
     if (!silent) toast(String(err), "error");
@@ -817,24 +827,17 @@ function wireEvents() {
   $("btnBottomUpdate").addEventListener("click", () => { switchSystemSub("updates"); checkUpdates(false); });
   $("btnOpenReleases").addEventListener("click", () => shellOpen(latestRelease?.html_url || "https://github.com/Sagzhan6213/FenixGTX/releases"));
 
-  $("btnUpdateCore").addEventListener("click", async () => {
+  $("btnUpdateAll").addEventListener("click", async () => {
     if (busy) return;
     busy = true;
     $("dlStrip").classList.remove("hidden");
+    $("dlLabel").textContent = lang === "ru" ? "Обновление Fenix GTX..." : "Updating Fenix GTX...";
     try {
-      const msg = await invoke("cmd_install_core", { channel: state.config.update_channel || "stable" });
+      const msg = await invoke("cmd_install_full_update", { channel: state.config.update_channel || "stable", force: false });
       toast(msg, "ok");
       await refreshState();
       await checkUpdates(true);
     } catch (e) { toast(String(e), "error"); }
-    finally { $("dlStrip").classList.add("hidden"); busy = false; }
-  });
-  $("btnUpdateLauncher").addEventListener("click", async () => {
-    if (busy) return;
-    busy = true;
-    $("dlStrip").classList.remove("hidden");
-    try { toast(await invoke("cmd_install_launcher_update", { channel: state.config.update_channel || "stable" }), "ok"); }
-    catch (e) { toast(String(e), "error"); }
     finally { $("dlStrip").classList.add("hidden"); busy = false; }
   });
 

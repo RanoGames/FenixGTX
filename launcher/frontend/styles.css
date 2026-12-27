@@ -876,8 +876,8 @@ html, body {
 }
 .ver-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
 }
 .ver-row small { display: block; color: var(--muted); font-size: 11px; }
 .ver-row strong { font-size: 16px; color: #fff; }

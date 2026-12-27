@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Emitter};
 
 pub const GITHUB_REPO: &str = "Sagzhan6213/FenixGTX";
-const USER_AGENT: &str = "FenixGTX-Launcher/1.1.0";
+const USER_AGENT: &str = concat!("FenixGTX-Launcher/", env!("CARGO_PKG_VERSION"));
 
 const D3D12_NUPKG_URL: &str =
     "https://api.nuget.org/v3-flatcontainer/microsoft.direct3d.d3d12/1.620.2/microsoft.direct3d.d3d12.1.620.2.nupkg";

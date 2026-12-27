@@ -2,7 +2,7 @@
   <img src="assets/fenix-logo.png" alt="Fenix GTX Logo" width="140" />
 </p>
 
-<h1 align="center">🔥 Fenix GTX Native & Launcher (v1.2.0)</h1>
+<h1 align="center">🔥 Fenix GTX Native & Launcher (v1.2.1)</h1>
 
 <p align="center">
   <a href="https://t.me/fenixgtx"><img src="https://img.shields.io/badge/Telegram-@fenixgtx-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram @fenixgtx" /></a>
@@ -55,7 +55,8 @@
   - Обнулён допуск `LITTLE` и включён `created.bin` в проверку готовности — любые новые пайплайны докомпилируются за пару секунд до входа в игру.
 - **Нативный Intel XeSS-SR 3.0.2 (`upscaler = xess`)** + **анти-фриз стек для 6 ГБ VRAM и ПК без Resizable BAR** (`set_beside(true)`, неблокирующий `CreateHeap`, ускоренный `Carrier`, пропуск 1 013 мёртвых RT-шейдеров без DXR 1.1, встроенный `usual.bin` + `drawn.bin`).
 
-### `fenix-launcher.exe` v1.2.0 (Tauri 2 + WebView2, RU / EN)
+### `fenix-launcher.exe` v1.2.1 (Tauri 2 + WebView2, RU / EN)
+- **Единое обновление в 1 клик (`↓ Обновить до vX.Y.Z`)**: одна кнопка сама обновляет и `fenix.exe` (+ `drawn.bin`), и недостающие DLL Intel XeSS 3.0.2, и сам `fenix-launcher.exe` с проверкой SHA-256 и автоперезапуском.
 - **Выбор генератора кадров `XeSS-FG` (Intel XeSS-FG 1.3 + XeLL)** в пресете `Balanced` и настройках графики, автоматическая проверка всех 3 DLL (`libxess.dll`, `libxess_fg.dll`, `libxell.dll`).
 - **Кнопка Telegram-канала [`@fenixgtx`](https://t.me/fenixgtx)** в верхней панели и разделе «Помощь».
 - **Обязательная предкомпиляция без кнопки обхода** + канонизация пути запуска (защита кэша `D3DSCache`).

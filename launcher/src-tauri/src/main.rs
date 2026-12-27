@@ -190,6 +190,62 @@ async fn cmd_check_updates(channel: String) -> Result<ReleaseInfo, String> {
 }
 
 #[tauri::command]
+async fn cmd_install_full_update(
+    app: AppHandle,
+    channel: String,
+    force: Option<bool>,
+) -> Result<String, String> {
+    let root = base_dir();
+    let mut cfg = load_launcher_config(&root);
+    let current_core = if root.join("fenix.exe").is_file() {
+        cfg.installed_core_version.as_str()
+    } else {
+        ""
+    };
+    let rel = fetch_latest_release(&channel, current_core, LAUNCHER_VERSION).await?;
+    let force_all = force.unwrap_or(false);
+    let mut steps: Vec<String> = Vec::new();
+
+    // 1. Update fenix.exe + drawn.bin (Core) first if newer or missing
+    if rel.core_url.is_some() && (force_all || rel.core_update_available || !root.join("fenix.exe").is_file()) {
+        let msg = install_core_from_release(&app, &root, &rel, &cfg.installed_core_version).await?;
+        cfg.installed_core_version = rel.tag_name.clone();
+        save_launcher_config(&root, &cfg)?;
+        steps.push(msg);
+    }
+
+    // 2. If user had partial XeSS folder (e.g. from v1.1.0 without XeSS-FG / XeLL DLLs), top it up automatically
+    let xess_dir = root.join("xess");
+    if xess_dir.join("libxess.dll").is_file()
+        && (!xess_dir.join("libxess_fg.dll").is_file() || !xess_dir.join("libxell.dll").is_file())
+    {
+        if let Ok(msg) = install_runtime_by_id(
+            &app,
+            &root,
+            "xess",
+            &channel,
+            &cfg.installed_core_version,
+            LAUNCHER_VERSION,
+        )
+        .await
+        {
+            steps.push(msg);
+        }
+    }
+
+    // 3. Self-update fenix-launcher.exe last (auto-restarts into the new version)
+    if rel.launcher_url.is_some() && (force_all || rel.launcher_update_available) {
+        return install_launcher_self_update(&app, &root, &rel).await;
+    }
+
+    if steps.is_empty() {
+        Ok(format!("Fenix GTX {} is already up to date.", rel.tag_name))
+    } else {
+        Ok(steps.join("\n"))
+    }
+}
+
+#[tauri::command]
 async fn cmd_install_core(app: AppHandle, channel: String) -> Result<String, String> {
     let root = base_dir();
     let mut cfg = load_launcher_config(&root);
@@ -521,6 +577,7 @@ fn main() {
             cmd_save_game_settings,
             cmd_apply_preset,
             cmd_check_updates,
+            cmd_install_full_update,
             cmd_install_core,
             cmd_install_launcher_update,
             cmd_install_runtime,
