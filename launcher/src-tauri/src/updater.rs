@@ -8,12 +8,17 @@ use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Emitter};
 
 pub const GITHUB_REPO: &str = "Sagzhan6213/FenixGTX";
-const USER_AGENT: &str = "FenixGTX-Launcher/1.0.0";
+const USER_AGENT: &str = "FenixGTX-Launcher/1.1.0";
 
 const D3D12_NUPKG_URL: &str =
     "https://api.nuget.org/v3-flatcontainer/microsoft.direct3d.d3d12/1.620.2/microsoft.direct3d.d3d12.1.620.2.nupkg";
 const SDL3_ZIP_URL: &str =
     "https://github.com/libsdl-org/SDL/releases/download/release-3.4.20/SDL3-3.4.20-win32-x64.zip";
+
+const XESS_SDK_URL: &str =
+    "https://github.com/intel/xess/releases/download/v3.0.2/XeSS_SDK_3.0.2.zip";
+const XESS_SDK_SHA256: &str =
+    "88b8a373f30e33f3558a77a93e634f11b8132fc3047ea1a8edeead32b8471990";
 
 const AMD_FSR_BASE: &str =
     "https://raw.githubusercontent.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/v2.4.0/Kits/FidelityFX";
@@ -111,6 +116,7 @@ pub struct RuntimeItem {
     pub required: bool,
     pub installed: bool,
     pub detail: String,
+    pub missing_hint: String,
 }
 
 fn client() -> Result<reqwest::Client, String> {
@@ -157,7 +163,7 @@ pub async fn fetch_latest_release(
 
     if !resp.status().is_success() {
         let code = resp.status();
-        return Err(format!("GitHub API returned HTTP {code} (check internet or repo visibility)"));
+        return Err(format!("GitHub API returned HTTP {code}"));
     }
 
     let releases: Vec<GhRelease> = resp
@@ -282,9 +288,7 @@ async fn fetch_checksums(url: &str) -> HashMap<String, String> {
 fn verify_sha256(actual: &str, expected: Option<&String>, filename: &str) -> Result<(), String> {
     if let Some(exp) = expected {
         if !actual.eq_ignore_ascii_case(exp) {
-            return Err(format!(
-                "SHA-256 mismatch for {filename}! Expected {exp}, got {actual}"
-            ));
+            return Err(format!("SHA-256 mismatch for {filename}! Expected {exp}, got {actual}"));
         }
     }
     Ok(())
@@ -313,7 +317,6 @@ pub async fn install_core_from_release(
     let actual_sha = download_with_progress(app, "core", "fenix-core.zip", core_url, &zip_path).await?;
     verify_sha256(&actual_sha, checksums.get("fenix-core.zip"), "fenix-core.zip")?;
 
-    // Backup previous fenix.exe for 1-click rollback
     let current_exe = root.join("fenix.exe");
     if current_exe.is_file() {
         let backups = root.join("backups");
@@ -326,7 +329,6 @@ pub async fn install_core_from_release(
         let _ = fs::copy(&current_exe, &backup_file);
     }
 
-    // Safe extraction (never overwrite a user's larger drawn.bin or personal data/)
     let file = File::open(&zip_path).map_err(|e| e.to_string())?;
     let mut archive = zip::ZipArchive::new(file).map_err(|e| format!("Invalid ZIP: {e}"))?;
 
@@ -339,7 +341,6 @@ pub async fn install_core_from_release(
             continue;
         }
         let target = root.join(&rel);
-        // Preserve larger local drawn.bin
         if rel.to_string_lossy().replace('\\', "/").ends_with("cache/pipelines/pc/drawn.bin") {
             if let Ok(meta) = fs::metadata(&target) {
                 if meta.len() >= entry.size() {
@@ -360,11 +361,7 @@ pub async fn install_core_from_release(
     }
 
     let _ = fs::remove_dir_all(&tmp_dir);
-    Ok(format!(
-        "Installed Fenix Core {} (SHA-256 verified: {}...)",
-        release.tag_name,
-        &actual_sha[..12]
-    ))
+    Ok(format!("Installed Fenix Core {} (SHA-256 verified)", release.tag_name))
 }
 
 pub async fn install_launcher_self_update(
@@ -419,70 +416,78 @@ pub async fn install_launcher_self_update(
     }
 
     app.exit(0);
-    Ok("Restarting launcher to apply update...".to_string())
+    Ok("Restarting launcher...".to_string())
 }
 
 pub fn get_runtime_status(root: &Path, installed_core_ver: &str) -> Vec<RuntimeItem> {
     let fenix_ok = root.join("fenix.exe").is_file();
-    let drawn_ok = root.join("cache").join("pipelines").join("pc").join("drawn.bin").is_file();
+    let d3d12_ok = root.join("D3D12").join("D3D12Core.dll").is_file();
+    let sdl3_ok = root.join("SDL3.dll").is_file();
+    let xess_ok = root.join("xess").join("libxess.dll").is_file();
     let fsr_ok = root.join("fsr").join("amd_fidelityfx_loader_dx12.dll").is_file()
         && root.join("fsr").join("amd_fidelityfx_upscaler_dx12.dll").is_file()
         && root.join("fsr").join("amd_fidelityfx_framegeneration_dx12.dll").is_file();
-    let d3d12_ok = root.join("D3D12").join("D3D12Core.dll").is_file();
-    let sdl3_ok = root.join("SDL3.dll").is_file();
     let dlss_ok = root.join("dlss").join("nvngx_dlss.dll").is_file()
         || root.join("nvidia-sdk").join("nvngx_dlss.dll").is_file();
 
     vec![
         RuntimeItem {
             id: "core".into(),
-            name: "Fenix GTX Core (fenix.exe + drawn.bin)".into(),
+            name: "Fenix GTX Native Core".into(),
             version: if fenix_ok {
-                if installed_core_ver.is_empty() { "v1.0.0".into() } else { installed_core_ver.into() }
+                if installed_core_ver.is_empty() { "v1.1.0".into() } else { installed_core_ver.into() }
             } else {
-                "Not installed".into()
+                "v1.1.0".into()
             },
             required: true,
             installed: fenix_ok,
-            detail: if fenix_ok && drawn_ok {
-                "Wave 1+2 + 87k pipelines + drawn.bin ready".into()
-            } else if fenix_ok {
-                "fenix.exe ready (drawn.bin missing)".into()
-            } else {
-                "Downloads from GitHub Releases (SHA-256 verified)".into()
-            },
-        },
-        RuntimeItem {
-            id: "fsr".into(),
-            name: "AMD FidelityFX FSR 3.1.6 (Upscaler + FG 2x)".into(),
-            version: "3.1.6 (SDK 2.4.0)".into(),
-            required: true,
-            installed: fsr_ok,
-            detail: "Recommended for GTX / AMD / all GPUs".into(),
+            detail: "fenix.exe (Wave 1+2, native XeSS, 87k pipelines) + drawn.bin.".into(),
+            missing_hint: if fenix_ok { String::new() } else { "Missing: fenix.exe".into() },
         },
         RuntimeItem {
             id: "d3d12".into(),
-            name: "DirectX 12 Agility SDK".into(),
+            name: "Direct3D 12 Agility SDK 1.620.2".into(),
             version: "1.620.2".into(),
             required: true,
             installed: d3d12_ok,
-            detail: "D3D12Core.dll runtime for native renderer".into(),
+            detail: "Microsoft's Direct3D 12 runtime.".into(),
+            missing_hint: if d3d12_ok { String::new() } else { "Missing: D3D12/D3D12Core.dll".into() },
         },
         RuntimeItem {
             id: "sdl3".into(),
-            name: "SDL3 Input & Window Runtime".into(),
+            name: "SDL3 3.4.20".into(),
             version: "3.4.20".into(),
             required: true,
             installed: sdl3_ok,
-            detail: "Gamepad, keyboard & window backend".into(),
+            detail: "Window and controller support.".into(),
+            missing_hint: if sdl3_ok { String::new() } else { "Missing: SDL3.dll".into() },
+        },
+        RuntimeItem {
+            id: "xess".into(),
+            name: "Intel XeSS 3.0.2".into(),
+            version: "3.0.2".into(),
+            required: true,
+            installed: xess_ok,
+            detail: "Artifact-free AI upscaling for GTX / AMD / Intel / RTX.".into(),
+            missing_hint: if xess_ok { String::new() } else { "Missing: xess/libxess.dll".into() },
+        },
+        RuntimeItem {
+            id: "fsr".into(),
+            name: "AMD FidelityFX 2.4.0 (FSR 3.1.6)".into(),
+            version: "3.1.6".into(),
+            required: true,
+            installed: fsr_ok,
+            detail: "FSR upscaling and 2x frame generation.".into(),
+            missing_hint: if fsr_ok { String::new() } else { "Missing: fsr/amd_fidelityfx_*.dll".into() },
         },
         RuntimeItem {
             id: "dlss".into(),
-            name: "NVIDIA DLSS & Streamline SDK".into(),
+            name: "NVIDIA DLSS & Streamline 2.14.16".into(),
             version: "2.14.16".into(),
             required: false,
             installed: dlss_ok,
-            detail: "Optional — for NVIDIA RTX cards only".into(),
+            detail: "DLSS upscaling, Ray Reconstruction and Frame Gen for GeForce RTX.".into(),
+            missing_hint: if dlss_ok { String::new() } else { "Missing: dlss/nvngx_dlss.dll".into() },
         },
     ]
 }
@@ -502,6 +507,43 @@ pub async fn install_runtime_by_id(
         "core" => {
             let rel = fetch_latest_release(channel, installed_core, launcher_ver).await?;
             install_core_from_release(app, root, &rel, installed_core).await
+        }
+        "xess" => {
+            let zip_file = tmp_dir.join("xess_sdk.zip");
+            let sha = download_with_progress(app, "xess", "Intel XeSS 3.0.2", XESS_SDK_URL, &zip_file).await?;
+            if !sha.eq_ignore_ascii_case(XESS_SDK_SHA256) {
+                return Err("SHA-256 mismatch for Intel XeSS 3.0.2 SDK".into());
+            }
+            let xess_dir = root.join("xess");
+            fs::create_dir_all(&xess_dir).map_err(|e| e.to_string())?;
+            let mut archive = zip::ZipArchive::new(File::open(&zip_file).map_err(|e| e.to_string())?)
+                .map_err(|e| e.to_string())?;
+            let mut got_main = false;
+            for i in 0..archive.len() {
+                let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
+                if entry.is_dir() {
+                    continue;
+                }
+                let lower = entry.name().replace('\\', "/").to_ascii_lowercase();
+                let fname = Path::new(&lower)
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or("");
+                if matches!(fname, "libxess.dll" | "libxell.dll" | "libxess_fg.dll" | "license.txt")
+                    && (lower.starts_with("bin/") || lower.contains("/bin/") || fname == "license.txt")
+                {
+                    let out_name = if fname == "license.txt" { "LICENSE.txt" } else { fname };
+                    let mut out = File::create(xess_dir.join(out_name)).map_err(|e| e.to_string())?;
+                    io::copy(&mut entry, &mut out).map_err(|e| e.to_string())?;
+                    if fname == "libxess.dll" {
+                        got_main = true;
+                    }
+                }
+            }
+            if !got_main {
+                return Err("libxess.dll not found inside XeSS_SDK_3.0.2.zip".into());
+            }
+            Ok("Intel XeSS 3.0.2 installed & verified (SHA-256)".into())
         }
         "fsr" => {
             let fsr_dir = root.join("fsr");
@@ -541,7 +583,7 @@ pub async fn install_runtime_by_id(
             if !extracted {
                 return Err("D3D12Core.dll not found inside NuGet package".into());
             }
-            Ok("DirectX 12 Agility SDK 1.620.2 installed".into())
+            Ok("Direct3D 12 Agility SDK 1.620.2 installed".into())
         }
         "sdl3" => {
             let zip_file = tmp_dir.join("sdl3.zip");

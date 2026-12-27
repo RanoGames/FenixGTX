@@ -8,9 +8,10 @@ use hardware::HardwareInfo;
 use serde::Serialize;
 use settings::{
     base_dir, load_launcher_config, read_game_settings, save_game_settings, save_launcher_config,
-    GameSettings, LauncherConfig, LAUNCHER_VERSION,
+    GameSettings, LauncherConfig, LAUNCHER_VERSION, TITLE_ID,
 };
-use std::fs;
+use std::fs::{self, File};
+use std::io::{self, Read};
 use std::path::Path;
 use std::process::Command;
 use tauri::AppHandle;
@@ -35,6 +36,14 @@ struct CacheStats {
 }
 
 #[derive(Debug, Clone, Serialize)]
+struct FileEntry {
+    name: String,
+    size_kb: f64,
+    modified_secs: u64,
+    is_dir: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
 struct AppStateSnapshot {
     launcher_version: String,
     github_repo: String,
@@ -45,6 +54,37 @@ struct AppStateSnapshot {
     runtimes: Vec<RuntimeItem>,
     cache_stats: CacheStats,
     backups: Vec<String>,
+    saves: Vec<FileEntry>,
+    mods: Vec<FileEntry>,
+    logs: Vec<FileEntry>,
+}
+
+fn list_entries(dir: &Path, max: usize) -> Vec<FileEntry> {
+    let Ok(rd) = fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut items: Vec<FileEntry> = rd
+        .filter_map(Result::ok)
+        .filter_map(|e| {
+            let meta = e.metadata().ok()?;
+            let name = e.file_name().into_string().ok()?;
+            let modified_secs = meta
+                .modified()
+                .ok()
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            Some(FileEntry {
+                name,
+                size_kb: ((meta.len() as f64 / 1024.0) * 10.0).round() / 10.0,
+                modified_secs,
+                is_dir: meta.is_dir(),
+            })
+        })
+        .collect();
+    items.sort_by(|a, b| b.modified_secs.cmp(&a.modified_secs));
+    items.truncate(max);
+    items
 }
 
 fn compute_cache_stats(root: &Path) -> CacheStats {
@@ -90,6 +130,9 @@ fn get_state() -> AppStateSnapshot {
     let runtimes = get_runtime_status(&root, &config.installed_core_version);
     let cache_stats = compute_cache_stats(&root);
     let backups = list_backups_in(&root);
+    let saves = list_entries(&root.join("data").join(TITLE_ID).join("saves"), 40);
+    let mods = list_entries(&root.join("mods"), 50);
+    let logs = list_entries(&root.join("logs"), 25);
 
     AppStateSnapshot {
         launcher_version: format!("v{LAUNCHER_VERSION}"),
@@ -101,31 +144,36 @@ fn get_state() -> AppStateSnapshot {
         runtimes,
         cache_stats,
         backups,
+        saves,
+        mods,
+        logs,
     }
 }
 
 #[tauri::command]
 fn cmd_save_config(config: LauncherConfig) -> Result<(), String> {
-    let root = base_dir();
-    save_launcher_config(&root, &config)
+    save_launcher_config(&base_dir(), &config)
 }
 
 #[tauri::command]
 fn cmd_save_game_settings(game_settings: GameSettings) -> Result<(), String> {
-    let root = base_dir();
-    save_game_settings(&root, &game_settings)
+    save_game_settings(&base_dir(), &game_settings)
 }
 
 #[tauri::command]
 fn cmd_apply_preset(preset: String) -> Result<GameSettings, String> {
     let root = base_dir();
     let s = match preset.as_str() {
-        "gtx6gb" => GameSettings::gtx_6gb_preset(),
-        "high8gb" => GameSettings::high_8gb_preset(),
-        "bench" => GameSettings::native_bench_preset(),
+        "max_fps" => GameSettings::max_fps_preset(),
+        "performance" => GameSettings::performance_preset(),
+        "balanced" => GameSettings::balanced_preset(),
+        "quality" => GameSettings::quality_preset(),
         _ => return Err(format!("Unknown preset: {preset}")),
     };
     save_game_settings(&root, &s)?;
+    let mut cfg = load_launcher_config(&root);
+    cfg.preset_name = preset;
+    let _ = save_launcher_config(&root, &cfg);
     Ok(s)
 }
 
@@ -199,7 +247,7 @@ async fn cmd_install_all_required(app: AppHandle, channel: String) -> Result<Str
         installed.push(msg);
     }
     if installed.is_empty() {
-        Ok("All required components are already installed!".into())
+        Ok("All recommended runtimes are already verified.".into())
     } else {
         Ok(installed.join("\n"))
     }
@@ -227,16 +275,16 @@ fn cmd_rollback_core(backup_name: String) -> Result<String, String> {
 }
 
 #[tauri::command]
-fn cmd_launch_game() -> Result<String, String> {
+fn cmd_launch_game(skip_preload_override: Option<bool>) -> Result<String, String> {
     let root = base_dir();
     let cfg = load_launcher_config(&root);
     let fenix = root.join("fenix.exe");
     if !fenix.is_file() {
-        return Err("fenix.exe not found — install Fenix Core in the Runtimes or Updates tab first.".into());
+        return Err("fenix.exe not found — install Fenix GTX Core in SYSTEM -> Runtimes.".into());
     }
     let game_path = Path::new(&cfg.game_exe);
     if cfg.game_exe.is_empty() || !game_path.is_file() {
-        return Err("game_scarlett_master.exe path is not set or invalid.".into());
+        return Err("Game path (game_scarlett_master.exe) is not set.".into());
     }
     let _ = fs::create_dir_all(root.join("data"));
     let _ = fs::create_dir_all(root.join("cache"));
@@ -248,21 +296,87 @@ fn cmd_launch_game() -> Result<String, String> {
         .env("DARNER_DATA_DIR", root.join("data"))
         .env("DARNER_CACHE_DIR", root.join("cache"))
         .env("DARNER_FSR_PATH", root.join("fsr"))
+        .env("FENIX_XESS_PATH", root.join("xess"))
+        .env("DARNER_XESS_PATH", root.join("xess"))
         .env("DARNER_SDL_PATH", &root);
 
     if cfg.keep_rt_hits {
         cmd.env("FENIX_RT_HITS_KEEP", "1");
         cmd.env("DARNER_RT_HITS_KEEP", "1");
     }
-    if cfg.skip_preload {
+    if skip_preload_override.unwrap_or(cfg.skip_preload) {
         cmd.env("DARNER_PC_RENDER_PREPARE", "later: launcher");
+    }
+    if cfg.xess_model != "default" && !cfg.xess_model.is_empty() {
+        cmd.env("FENIX_XESS_MODEL", &cfg.xess_model);
+    }
+    if cfg.xess_auto_exposure != "auto" && !cfg.xess_auto_exposure.is_empty() {
+        cmd.env("FENIX_XESS_AUTOEXPOSURE", &cfg.xess_auto_exposure);
     }
 
     #[cfg(windows)]
     cmd.creation_flags(CREATE_NO_WINDOW);
 
-    cmd.spawn().map_err(|e| format!("Failed to start fenix.exe: {e}"))?;
+    cmd.spawn().map_err(|e| format!("Failed to launch fenix.exe: {e}"))?;
     Ok(format!("Launched Fenix GTX ({})", cfg.console))
+}
+
+#[tauri::command]
+fn cmd_backup_saves() -> Result<String, String> {
+    let root = base_dir();
+    let saves_dir = root.join("data").join(TITLE_ID).join("saves");
+    if !saves_dir.is_dir() {
+        return Err("Saves folder does not exist yet.".into());
+    }
+    let out_dir = root.join("backups").join("saves");
+    fs::create_dir_all(&out_dir).map_err(|e| e.to_string())?;
+    let ts = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let zip_path = out_dir.join(format!("saves-backup-{ts}.zip"));
+    let file = File::create(&zip_path).map_err(|e| e.to_string())?;
+    let mut zip = zip::ZipWriter::new(file);
+    let opts = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+
+    fn add_dir(base: &Path, cur: &Path, zip: &mut zip::ZipWriter<File>, opts: zip::write::SimpleFileOptions) -> Result<usize, String> {
+        let mut count = 0;
+        for entry in fs::read_dir(cur).map_err(|e| e.to_string())?.flatten() {
+            let p = entry.path();
+            if p.is_dir() {
+                count += add_dir(base, &p, zip, opts)?;
+            } else if p.is_file() {
+                let rel = p.strip_prefix(base).map_err(|e| e.to_string())?;
+                zip.start_file(rel.to_string_lossy().replace('\\', "/"), opts)
+                    .map_err(|e| e.to_string())?;
+                let mut f = File::open(&p).map_err(|e| e.to_string())?;
+                io::copy(&mut f, zip).map_err(|e| e.to_string())?;
+                count += 1;
+            }
+        }
+        Ok(count)
+    }
+
+    let n = add_dir(&saves_dir, &saves_dir, &mut zip, opts)?;
+    zip.finish().map_err(|e| e.to_string())?;
+    Ok(format!("Backed up {n} save files to {}", zip_path.file_name().unwrap().to_string_lossy()))
+}
+
+#[tauri::command]
+fn cmd_read_log(name: String) -> Result<String, String> {
+    if name.contains(['\\', '/', ':']) {
+        return Err("Invalid log filename".into());
+    }
+    let path = base_dir().join("logs").join(name);
+    let mut f = File::open(&path).map_err(|e| e.to_string())?;
+    let len = f.metadata().map(|m| m.len()).unwrap_or(0);
+    let mut buf = Vec::new();
+    if len > 120_000 {
+        use std::io::Seek;
+        let _ = f.seek(std::io::SeekFrom::End(-120_000));
+    }
+    f.read_to_end(&mut buf).map_err(|e| e.to_string())?;
+    Ok(String::from_utf8_lossy(&buf).to_string())
 }
 
 #[tauri::command]
@@ -359,7 +473,7 @@ fn cmd_run_tool(tool: String) -> Result<String, String> {
                 }
             }
             let _ = fs::remove_file(root.join("native").join("prepared.txt"));
-            Ok("Compiled pipeline cache cleared (drawn.bin preserved for fast re-precompile).".into())
+            Ok("Compiled pipeline cache cleared (drawn.bin preserved).".into())
         }
         other => Err(format!("Unknown tool: {other}")),
     }
@@ -376,15 +490,16 @@ fn cmd_open_folder(which: String) -> Result<(), String> {
             p
         }
         "saves" => {
-            let p = root.join("data").join(settings::TITLE_ID).join("saves");
+            let p = root.join("data").join(TITLE_ID).join("saves");
             let _ = fs::create_dir_all(&p);
             p
         }
-        "cache" => {
-            let p = root.join("cache");
+        "mods" => {
+            let p = root.join("mods");
             let _ = fs::create_dir_all(&p);
             p
         }
+        "controls" => root.join("controls.ini"),
         _ => root,
     };
     #[cfg(windows)]
@@ -413,6 +528,8 @@ fn main() {
             cmd_install_all_required,
             cmd_rollback_core,
             cmd_launch_game,
+            cmd_backup_saves,
+            cmd_read_log,
             cmd_run_nv_profile,
             cmd_run_tool,
             cmd_open_folder,

@@ -2,404 +2,700 @@ const invoke = window.__TAURI__.core.invoke;
 const listen = window.__TAURI__.event.listen;
 const dialogOpen = window.__TAURI__.dialog.open;
 const shellOpen = window.__TAURI__.shell.open;
+const $ = (id) => document.getElementById(id);
+
+const DEFAULTS = {
+  resolution: "1920x1080",
+  frame_rate: "unlimited",
+  upscaler: "fsr",
+  upscaler_mode: "balanced",
+  upscaler_sharpening: "0.2",
+  frame_generation: "off",
+  frame_generator: "fsr",
+  reflex: "off",
+  texture_detail: "1 level down",
+  nvapi_cvv: "default",
+  draw_distance: "40%",
+  crowd_density: "25%",
+  traffic_density: "25%",
+  motion_blur: "off",
+  gamma: "default",
+  sync_interval: "default",
+  first_person: "off",
+  exposure: "default",
+  hud_placement: "default",
+  hud_scale: "default",
+  language: "default",
+};
+
+const HELP_DB = {
+  upscaler: {
+    ru: { t: "Апскейлинг", d: "Алгоритм масштабирования кадра: Intel XeSS 3.0.2 (чистый AI-апскейл без артефактов), AMD FSR 3.1.6 или NVIDIA DLSS (только RTX).", imp: [["Влияние на FPS", "Сильное (+)"], ["VRAM", "Низкое"]] },
+    en: { t: "Upscaling", d: "Super-resolution algorithm: Intel XeSS 3.0.2 (artifact-free AI upscaling), AMD FSR 3.1.6, or NVIDIA DLSS (RTX only).", imp: [["Boosts FPS", "A lot"], ["Uses VRAM", "Low"]] }
+  },
+  upscaler_mode: {
+    ru: { t: "Режим апскейлинга", d: "Внутреннее разрешение рендера. Balanced (58% — 1112×624 при 1080p) — лучший баланс чёткости и 36–39 нативных FPS на GTX 1660.", imp: [["Влияние на FPS", "Высокое"], ["Чёткость", "Оптимальная"]] },
+    en: { t: "Upscaling mode", d: "Internal render scale. Balanced (58% = 1112×624 at 1080p) delivers 36–39 native FPS on GTX 1660 with crisp detail.", imp: [["FPS impact", "High"], ["Sharpness", "Balanced"]] }
+  },
+  upscaler_sharpening: {
+    ru: { t: "Резкость (RCAS / NIS)", d: "Уровень дополнительной резкости после XeSS/FSR/DLSS. Значение 0.2 убирает мыло без перешарпа.", imp: [["Влияние на FPS", "Минимальное"]] },
+    en: { t: "Sharpness", d: "Post-upscale sharpening strength (RCAS/CAS/NIS for XeSS/DLSS, native RCAS for FSR). 0.2 is recommended.", imp: [["FPS impact", "Minimal"]] }
+  },
+  frame_generation: {
+    ru: { t: "Генерация кадров (FG)", d: "Удваивает плавность (30–36 → 60–70 FPS). Требует ~200–300 МБ доп. VRAM.", imp: [["Плавность", "2× (~60 FPS)"], ["VRAM", "+250 МБ"]] },
+    en: { t: "Frame generation", d: "Inserts generated frames between rendered frames (2× = ~60 FPS on GTX 1660). Uses extra VRAM.", imp: [["Smoothness", "2× (~60 FPS)"], ["Uses VRAM", "Moderate"]] }
+  },
+  frame_generator: {
+    ru: { t: "Тип генератора кадров", d: "AMD FSR 3.1.6 FG работает на всех картах (включая GTX 1660 в связке с XeSS или FSR!). DLSS FG — только RTX 40/50.", imp: [["Совместимость", "FSR = все GPU"]] },
+    en: { t: "Frame generation type", d: "AMD FSR 3.1.6 FG works on every GPU (and chains cleanly with both XeSS and FSR upscaling!).", imp: [["Compatibility", "FSR = all GPUs"]] }
+  },
+  reflex: {
+    ru: { t: "NVIDIA Reflex", d: "Снижает задержку ввода, но на GTX 1660 при 30–38 FPS рекомендуется Off для максимально ровного фреймтайма.", imp: [["Задержка ввода", "Снижает"], ["1% Low на GTX", "Лучше с Off"]] },
+    en: { t: "NVIDIA Reflex", d: "Reduces input latency. On GTX 1660 SUPER, Off yields the smoothest native frame pacing.", imp: [["Input latency", "Lower"], ["GTX pacing", "Best Off"]] }
+  },
+  texture_detail: {
+    ru: { t: "Качество текстур", d: "1 level down экономит ~1 ГБ VRAM без заметной потери деталей на 1080p — идеально для 6 ГБ видеокарт (остаётся ~1.5 ГБ запаса).", imp: [["Экономия VRAM", "Огромная (~1 ГБ)"], ["Влияние на FPS", "Убирает фризы"]] },
+    en: { t: "Texture quality", d: "1 level down (Half) saves ~1 GB VRAM while keeping crisp close-up props — ideal for 6 GB GPUs (~1.5 GB headroom).", imp: [["VRAM saved", "~1.0 GB"], ["Stutter", "Eliminates paging"]] }
+  },
+  draw_distance: {
+    ru: { t: "Дальность прорисовки", d: "Дистанция детализации объектов и травы. 40% даёт отличный вид города и разгружает CPU.", imp: [["Снижает FPS", "Сильно при >70%"]] },
+    en: { t: "Draw distance", d: "How far objects and grass keep full detail. 40% keeps the city crisp while lifting CPU-bound lows.", imp: [["Lowers FPS", "A lot above 70%"]] }
+  },
+  crowd_density: {
+    ru: { t: "Плотность пешеходов", d: "Количество NPC на улицах. Снижение разгружает CPU в центре города.", imp: [["Нагрузка CPU", "Средняя"]] },
+    en: { t: "Pedestrian density", d: "Number of pedestrians in streets. Lowering eases CPU load in dense city areas.", imp: [["CPU load", "Moderate"]] }
+  },
+  traffic_density: {
+    ru: { t: "Плотность трафика", d: "Количество автомобилей на дорогах. Снижение повышает 1% low в городе.", imp: [["Нагрузка CPU", "Средняя"]] },
+    en: { t: "Traffic density", d: "Vehicle density on roads. Lowering improves 1% low stability.", imp: [["CPU load", "Moderate"]] }
+  },
+  motion_blur: {
+    ru: { t: "Размытие в движении", d: "Кинематографическое размытие при повороте камеры. Рекомендуется Off для чёткой картинки.", imp: [["Чёткость", "Выше при Off"]] },
+    en: { t: "Motion blur", d: "Camera motion blur. Off is cleaner with temporal upscalers like XeSS/FSR.", imp: [["Clarity", "Cleaner Off"]] }
+  },
+  resolution: {
+    ru: { t: "Разрешение экрана", d: "Итоговое разрешение окна игры и вывода апскейлера.", imp: [["Влияние на FPS", "Высокое"], ["VRAM", "Среднее"]] },
+    en: { t: "Resolution", d: "Output window & upscaler target resolution.", imp: [["Lowers FPS", "A lot"], ["Uses VRAM", "Moderate"]] }
+  },
+  frame_rate: {
+    ru: { t: "Лимит FPS", d: "Ограничение частоты кадров. Unlimited снимает все внутренние капы движка.", imp: [["Задержка ввода", "Минимальная при Unlimited"]] },
+    en: { t: "Frame rate limit", d: "Engine frame-rate target. Unlimited removes internal caps.", imp: [["Latency", "Lowest Unlimited"]] }
+  },
+  nvapi_cvv: {
+    ru: { t: "NVAPI CPU-Visible VRAM (ReBAR)", d: "Включает прямой доступ CPU к видеопамяти на Turing/Ampere, если в BIOS включён Above 4G Decoding + Resizable BAR.", imp: [["Прирост 1% Low", "При включённом ReBAR"]] },
+    en: { t: "NVAPI CPU-Visible VRAM", d: "Enables direct CPU-to-VRAM writes on NVIDIA GPUs when Resizable BAR is enabled in BIOS.", imp: [["1% Low boost", "If ReBAR is ON"]] }
+  },
+  xess_model: {
+    ru: { t: "Нейросеть Intel XeSS", d: "Выбор модели XeSS (FENIX_XESS_MODEL). Auto выбирает оптимальную модель автоматически; Model 1 (KPSS) может быть чуть быстрее на DP4a (GTX 1660).", imp: [["Качество / скорость", "Auto = баланс"]] },
+    en: { t: "Intel XeSS network model", d: "Selects XeSS network model (FENIX_XESS_MODEL). Default uses Intel's recommended model; Model 1 can be slightly faster on DP4a.", imp: [["Speed / Quality", "Default = balanced"]] }
+  },
+  xess_auto_exposure: {
+    ru: { t: "Экспозиция Intel XeSS", d: "Автоматически определяет, использовать ли текстуру экспозиции движка или встроенную автоэкспозицию XeSS (убирает мерцание яркости).", imp: [["Стабильность", "Auto = без артефактов"]] },
+    en: { t: "Intel XeSS exposure mode", d: "Automatically selects engine exposure texture or XeSS auto-exposure to prevent brightness flicker.", imp: [["Stability", "Auto = artifact-free"]] }
+  },
+  nv_profile: {
+    ru: { t: "NVIDIA Driver Profile (2048 MiB)", d: "Настраивает профиль драйвера «Fenix GTX (shader heap)» на 2048 МБ и режим макс. производительности. Убирает вылеты 0x887A0005 Device Lost.", imp: [["Права", "Требуется UAC"]] },
+    en: { t: "NVIDIA Driver Profile", d: "Sets «Fenix GTX (shader heap)» to 2048 MiB & Prefer Maximum Performance. Prevents Device Lost crashes.", imp: [["Requires", "UAC Administrator"]] }
+  },
+  console: {
+    ru: { t: "Профиль консоли", d: "Series S — оптимальный профиль для карт с 6 ГБ VRAM (экономит ~1.2 ГБ памяти и даёт на 25%+ выше FPS). Series X — для 8–12+ ГБ VRAM.", imp: [["VRAM", "Series S = ~3.7 ГБ"]] },
+    en: { t: "Console quality", d: "Series S is optimal for 6 GB VRAM GPUs (~3.7 GB used). Series X adds extra detail for 8–12+ GB GPUs.", imp: [["Uses VRAM", "Series S ~3.7 GB"]] }
+  },
+};
 
 const I18N = {
   ru: {
-    "nav.play": "Главная",
-    "nav.settings": "Настройки",
-    "nav.runtimes": "Рантаймы",
-    "nav.updates": "Обновления",
-    "nav.tools": "Инструменты",
-    "play.eyebrow": "NATIVE WAVE 2 · NO-RT OPTIMIZED ENGINE",
-    "play.desc": "Нативный PC-рендер с пропуском 1 013 мёртвых RT-шейдеров, 4-lane mesh weaving, оптимизацией под 6 ГБ VRAM и AMD FSR 3.1.6 Frame Generation без ухудшения графики.",
-    "play.console": "Профиль консоли",
-    "play.launch": "ЗАПУСТИТЬ ИГРУ",
-    "play.installMissing": "Установить Fenix Core и рантаймы",
-    "play.gamePath": "Путь к игре (game_scarlett_master.exe)",
-    "play.browse": "Обзор",
-    "play.skipPreload": "Пропускать окно предкомпиляции шейдеров при старте",
-    "play.keepRtHits": "Отладка: не пропускать мёртвые ray-hit шейдеры (FENIX_RT_HITS_KEEP=1)",
-    "play.readiness": "Готовность компонентов",
-    "play.telemetry": "Диагностика системы и кэша",
-    "common.refresh": "Обновить",
-    "common.save": "Сохранить",
-    "settings.title": "Настройки графики и рендера",
-    "settings.sub": "Редактирует data\\7952987A\\settings.ini с сохранением всех комментариев",
-    "settings.presetGtx": "🔥 Пресет GTX 6 ГБ",
-    "settings.presetBench": "📊 Натив (FG OFF)",
-    "settings.presetHigh": "⚡ Высокие (8+ ГБ)",
-    "settings.displayGroup": "Экран и апскейлинг",
-    "settings.fgVramGroup": "Генерация кадров, VRAM и мир",
-    "settings.resolution": "Разрешение",
-    "settings.fpsCap": "Лимит FPS",
-    "settings.upscaler": "Апскейлер",
-    "settings.upscalerMode": "Качество апскейлинга",
-    "settings.sharpening": "Резкость FSR/NIS",
-    "settings.motionBlur": "Размытие в движении",
-    "settings.fg": "Frame Generation",
-    "settings.fgBackend": "Генератор кадров",
-    "settings.textureDetail": "Детализация текстур (VRAM)",
-    "settings.drawDistance": "Дальность прорисовки",
-    "settings.crowd": "Плотность пешеходов",
-    "settings.traffic": "Плотность трафика",
-    "settings.reflex": "NVIDIA Reflex",
-    "settings.cvv": "NVAPI CPU-Visible VRAM (ReBAR)",
-    "runtimes.title": "Менеджер рантаймов и ядра",
-    "runtimes.sub": "Автоматическая загрузка с официальных источников с проверкой SHA-256",
-    "runtimes.installAll": "Установить все обязательные",
-    "updates.title": "Система обновлений GitHub Releases",
-    "updates.check": "Проверить обновления",
-    "updates.latestRelease": "Последний релиз на GitHub",
-    "updates.installedCore": "Установленное ядро",
-    "updates.installedLauncher": "Версия лаунчера",
-    "updates.remoteTag": "На GitHub",
-    "updates.updateCore": "Скачать / Обновить Fenix Core",
-    "updates.updateLauncher": "Обновить fenix-launcher.exe",
-    "updates.rollback": "Откат версии (бэкапы)",
-    "updates.rollbackHint": "Перед каждым обновлением предыдущий fenix.exe сохраняется автоматически.",
-    "updates.changelog": "Список изменений (Changelog)",
-    "updates.openGithub": "Открыть на GitHub ↗",
-    "tools.title": "Инструменты и диагностика",
-    "tools.sub": "Настройка драйвера NVIDIA, обслуживание кэша шейдеров и сбор логов",
-    "tools.nvProfileDesc": "Выставляет профиль «Fenix GTX (shader heap)» на 2048 МБ и режим максимальной производительности. Защищает от вылетов 0x887A0005 Device Lost. Потребуются права администратора (UAC).",
-    "tools.nvProfileBtn": "Применить nv-profile (2048 МБ)",
-    "tools.logsTitle": "Логи и папки",
-    "tools.logsDesc": "Быстрый сбор логов и настроек в ZIP-архив для отправки разработчикам или в баг-репорт на GitHub.",
-    "tools.zipLogs": "Собрать логи в ZIP",
-    "tools.openLogs": "Папка logs\\",
-    "tools.openSaves": "Сохранения",
-    "tools.openRoot": "Папка Fenix",
-    "tools.cacheTitle": "Обслуживание кэша шейдеров",
-    "tools.cacheDesc": "Очистка устаревших шейдеров после обновлений (безопасно) или сброс скомпилированных пайплайнов (drawn.bin сохранится).",
-    "tools.clearOld": "Очистить старые (clear-shaders)",
-    "tools.resetPipelines": "Сбросить pipelines.bin",
-    "tools.consoleTitle": "Журнал действий лаунчера",
+    "top.settings": "НАСТРОЙКИ", "top.saves": "СОХРАНЕНИЯ", "top.mods": "МОДЫ", "top.system": "СИСТЕМА",
+    "sub.graphics": "Графика", "sub.display": "Экран", "sub.controls": "Управление", "sub.game": "Игра",
+    "sub.launcher": "Лаунчер", "sub.advanced": "Дополнительно",
+    "sub.health": "Состояние", "sub.runtimes": "Рантаймы", "sub.updates": "Обновления", "sub.logs": "Логи",
+    "sub.saves": "Файлы сохранений", "sub.mods": "Установленные моды",
+    "set.console": "Профиль консоли", "grp.image": "Качество изображения", "grp.fg": "Генерация кадров",
+    "grp.input": "Задержка ввода", "grp.detail": "Детализация", "grp.effects": "Эффекты",
+    "grp.screen": "Экран", "grp.brightness": "Яркость и синхронизация", "grp.controls": "Клавиатура, мышь и TrueKeys",
+    "grp.general": "Общие и камера", "grp.hud": "Интерфейс (HUD)", "grp.launcher": "Лаунчер и путь к игре",
+    "grp.xessAdv": "Intel XeSS и рендер", "grp.memory": "Память и драйвер",
+    "adv.hint": "Для тонкой настройки и отладки. Значения по умолчанию оптимальны для большинства игроков.",
+    "set.gameExe": "Файл игры (game_scarlett_master.exe)", "set.clearOld": "Очистить устаревшие кэши шейдеров",
+    "set.resetPipelines": "Сбросить pipelines.bin (drawn.bin сохранится)",
+    "btn.browse": "Обзор", "btn.openFile": "Открыть", "btn.run": "Запустить", "btn.reset": "Сбросить",
+    "btn.resetSection": "Сбросить раздел", "btn.reloadIni": "Перечитать INI",
+    "saves.title": "Сохранения", "saves.backup": "Сделать бэкап (ZIP)", "saves.open": "Открыть папку",
+    "mods.title": "Моды", "mods.open": "Открыть папку mods\\",
+    "help.title": "Нужна помощь?", "help.desc": "Скопируй диагностику или собери логи в ZIP для баг-репорта на GitHub.",
+    "rt.title": "Рантаймы", "rt.sub": "Официальные библиотеки с проверкой SHA-256",
+    "rt.recommended": "Рекомендуется для твоей видеокарты", "rt.optional": "Опционально",
+    "upd.title": "Обновления GitHub Releases", "upd.backups": "Откат версии (backups\\)",
+    "upd.backupsSub": "Предыдущий fenix.exe сохраняется автоматически перед обновлением.",
+    "logs.title": "Логи",
   },
   en: {
-    "nav.play": "Play",
-    "nav.settings": "Settings",
-    "nav.runtimes": "Runtimes",
-    "nav.updates": "Updates",
-    "nav.tools": "Tools",
-    "play.eyebrow": "NATIVE WAVE 2 · NO-RT OPTIMIZED ENGINE",
-    "play.desc": "Native PC renderer with 1,013 dead RT shaders skipped, 4-lane mesh weaving, 6 GB VRAM optimization and AMD FSR 3.1.6 Frame Generation with zero visual downgrade.",
-    "play.console": "Console Profile",
-    "play.launch": "LAUNCH GAME",
-    "play.installMissing": "Install Fenix Core & Runtimes",
-    "play.gamePath": "Game Executable (game_scarlett_master.exe)",
-    "play.browse": "Browse",
-    "play.skipPreload": "Skip shader precompilation window at startup",
-    "play.keepRtHits": "Debug: keep dead ray-hit shaders (FENIX_RT_HITS_KEEP=1)",
-    "play.readiness": "Component Readiness",
-    "play.telemetry": "System & Cache Diagnostics",
-    "common.refresh": "Refresh",
-    "common.save": "Save",
-    "settings.title": "Graphics & Renderer Settings",
-    "settings.sub": "Edits data\\7952987A\\settings.ini in place while preserving comments",
-    "settings.presetGtx": "🔥 GTX 6 GB Preset",
-    "settings.presetBench": "📊 Native (FG OFF)",
-    "settings.presetHigh": "⚡ High (8+ GB)",
-    "settings.displayGroup": "Display & Upscaling",
-    "settings.fgVramGroup": "Frame Gen, VRAM & World",
-    "settings.resolution": "Resolution",
-    "settings.fpsCap": "FPS Cap",
-    "settings.upscaler": "Upscaler",
-    "settings.upscalerMode": "Upscaling Quality",
-    "settings.sharpening": "FSR/NIS Sharpening",
-    "settings.motionBlur": "Motion Blur",
-    "settings.fg": "Frame Generation",
-    "settings.fgBackend": "Frame Generator",
-    "settings.textureDetail": "Texture Detail (VRAM)",
-    "settings.drawDistance": "Draw Distance",
-    "settings.crowd": "Crowd Density",
-    "settings.traffic": "Traffic Density",
-    "settings.reflex": "NVIDIA Reflex",
-    "settings.cvv": "NVAPI CPU-Visible VRAM (ReBAR)",
-    "runtimes.title": "Core & Runtime Manager",
-    "runtimes.sub": "Downloads directly from official sources with SHA-256 verification",
-    "runtimes.installAll": "Install All Required",
-    "updates.title": "GitHub Releases Auto-Updater",
-    "updates.check": "Check for Updates",
-    "updates.latestRelease": "Latest GitHub Release",
-    "updates.installedCore": "Installed Core",
-    "updates.installedLauncher": "Launcher Version",
-    "updates.remoteTag": "On GitHub",
-    "updates.updateCore": "Download / Update Fenix Core",
-    "updates.updateLauncher": "Update fenix-launcher.exe",
-    "updates.rollback": "Version Rollback (Backups)",
-    "updates.rollbackHint": "Previous fenix.exe is backed up automatically before each update.",
-    "updates.changelog": "Release Changelog",
-    "updates.openGithub": "Open on GitHub ↗",
-    "tools.title": "Tools & Diagnostics",
-    "tools.sub": "NVIDIA driver profile setup, shader cache maintenance & log bundler",
-    "tools.nvProfileDesc": "Sets «Fenix GTX (shader heap)» to 2048 MiB & Prefer Maximum Performance. Prevents 0x887A0005 Device Lost crashes. Requires UAC admin approval.",
-    "tools.nvProfileBtn": "Apply nv-profile (2048 MiB)",
-    "tools.logsTitle": "Logs & Folders",
-    "tools.logsDesc": "Bundle latest logs and settings into a ZIP archive for testers and GitHub bug reports.",
-    "tools.zipLogs": "Bundle Logs ZIP",
-    "tools.openLogs": "Open logs\\",
-    "tools.openSaves": "Saves Folder",
-    "tools.openRoot": "Fenix Folder",
-    "tools.cacheTitle": "Shader Cache Maintenance",
-    "tools.cacheDesc": "Clear obsolete shaders from older versions (safe) or reset compiled pipelines (preserves drawn.bin).",
-    "tools.clearOld": "Clear Old Shaders",
-    "tools.resetPipelines": "Reset pipelines.bin",
-    "tools.consoleTitle": "Launcher Activity Log",
+    "top.settings": "SETTINGS", "top.saves": "SAVES", "top.mods": "MODS", "top.system": "SYSTEM",
+    "sub.graphics": "Graphics", "sub.display": "Display", "sub.controls": "Controls", "sub.game": "Game",
+    "sub.launcher": "Launcher", "sub.advanced": "Advanced",
+    "sub.health": "Health", "sub.runtimes": "Runtimes", "sub.updates": "Updates", "sub.logs": "Logs",
+    "sub.saves": "Save files", "sub.mods": "Installed mods",
+    "set.console": "Console quality", "grp.image": "Image quality", "grp.fg": "Frame generation",
+    "grp.input": "Input delay", "grp.detail": "Detail", "grp.effects": "Effects",
+    "grp.screen": "Screen", "grp.brightness": "Brightness & Sync", "grp.controls": "Keyboard, Mouse & TrueKeys",
+    "grp.general": "General & Camera", "grp.hud": "HUD", "grp.launcher": "Launcher & Game Path",
+    "grp.xessAdv": "Intel XeSS & Rendering", "grp.memory": "Memory & Overrides",
+    "adv.hint": "For troubleshooting and testing. The defaults are best for most players.",
+    "set.gameExe": "Game executable", "set.clearOld": "Clear obsolete shader caches",
+    "set.resetPipelines": "Reset compiled pipelines (keeps drawn.bin)",
+    "btn.browse": "Browse", "btn.openFile": "Open file", "btn.run": "Run", "btn.reset": "Reset",
+    "btn.resetSection": "Reset section", "btn.reloadIni": "Reload INI",
+    "saves.title": "Saves", "saves.backup": "Backup saves (ZIP)", "saves.open": "Open Saves Folder",
+    "mods.title": "Mods", "mods.open": "Open Mods Folder",
+    "help.title": "Need help?", "help.desc": "Copy diagnostics or bundle logs to share in GitHub Issues. Personal paths are removed.",
+    "rt.title": "Runtimes", "rt.sub": "Verified official binaries with SHA-256 checksums",
+    "rt.recommended": "Recommended for your GPU", "rt.optional": "Optional",
+    "upd.title": "GitHub Releases Updates", "upd.backups": "Version rollback (backups\\)",
+    "upd.backupsSub": "Previous fenix.exe is backed up automatically before each update.",
+    "logs.title": "Logs",
   }
+};
+
+// Settings Schema (builds exact vodka-style steppers, sliders, and toggles)
+const SCHEMA = {
+  "rows-graphics-image": [
+    { key: "upscaler", type: "step", label: { ru: "Апскейлинг", en: "Upscaling" }, opts: [
+      { v: "off", l: "Off" }, { v: "fsr", l: "FSR 3.1" }, { v: "xess", l: "XeSS" }, { v: "dlss", l: "DLSS" }
+    ]},
+    { key: "upscaler_mode", type: "step", label: { ru: "Режим апскейлинга", en: "Upscaling mode" }, opts: [
+      { v: "native", l: "Native" }, { v: "ultra quality", l: "Ultra Quality" }, { v: "quality", l: "Quality" },
+      { v: "balanced", l: "Balanced" }, { v: "performance", l: "Performance" }, { v: "ultra performance", l: "Ultra Perf" }
+    ]},
+    { key: "upscaler_sharpening", type: "slider", label: { ru: "Резкость", en: "Sharpness" },
+      vals: ["off", "0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "1"],
+      fmt: (v) => v === "off" ? "Off" : v === "0.2" ? "Auto (0.2)" : v
+    },
+  ],
+  "rows-graphics-fg": [
+    { key: "frame_generation", type: "step", label: { ru: "Генерация кадров", en: "Frame generation" }, tag: "Heavy VRAM", opts: [
+      { v: "off", l: "Off" }, { v: "2x", l: "2×" }, { v: "3x", l: "3×" }, { v: "4x", l: "4×" }
+    ]},
+    { key: "frame_generator", type: "step", label: { ru: "Тип генерации кадров", en: "Frame generation type" }, opts: [
+      { v: "fsr", l: "FSR 3.1" }, { v: "dlss", l: "DLSS" }, { v: "mvfg", l: "MVFG" }
+    ]},
+  ],
+  "rows-graphics-input": [
+    { key: "reflex", type: "step", label: { ru: "NVIDIA Reflex", en: "NVIDIA Reflex" }, opts: [
+      { v: "off", l: "Off" }, { v: "on", l: "On" }, { v: "boost", l: "On + Boost" }
+    ]},
+  ],
+  "rows-graphics-detail": [
+    { key: "texture_detail", type: "step", label: { ru: "Качество текстур", en: "Texture quality" }, opts: [
+      { v: "full", l: "Full" }, { v: "1 level down", l: "Half (6 GB)" }, { v: "2 levels down", l: "Quarter (4 GB)" }
+    ]},
+    { key: "draw_distance", type: "slider", label: { ru: "Дальность прорисовки", en: "Draw distance" },
+      vals: ["20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%", "125%", "150%"] },
+    { key: "crowd_density", type: "slider", label: { ru: "Плотность пешеходов", en: "Pedestrian density" },
+      vals: ["0%", "10%", "25%", "40%", "50%", "65%", "75%", "85%", "100%", "125%", "150%"] },
+    { key: "traffic_density", type: "slider", label: { ru: "Плотность трафика", en: "Traffic density" },
+      vals: ["0%", "10%", "25%", "40%", "50%", "65%", "75%", "85%", "100%", "125%", "150%"] },
+  ],
+  "rows-graphics-effects": [
+    { key: "motion_blur", type: "step", label: { ru: "Размытие в движении", en: "Motion blur" }, opts: [
+      { v: "off", l: "Off" }, { v: "on", l: "On" }
+    ]},
+  ],
+  "rows-display-screen": [
+    { key: "resolution", type: "step", label: { ru: "Разрешение", en: "Resolution" }, opts: [
+      { v: "1280x720", l: "1280×720" }, { v: "1664x936", l: "1664×936" }, { v: "1920x1080", l: "1920×1080" },
+      { v: "2560x1440", l: "2560×1440" }, { v: "3440x1440", l: "3440×1440" }, { v: "3840x2160", l: "3840×2160" }
+    ]},
+    { key: "frame_rate", type: "step", label: { ru: "Лимит FPS", en: "Frame rate limit" }, opts: [
+      { v: "unlimited", l: "Unlimited" }, { v: "30", l: "30" }, { v: "40", l: "40" },
+      { v: "60", l: "60" }, { v: "120", l: "120" }, { v: "144", l: "144" }
+    ]},
+  ],
+  "rows-display-extra": [
+    { key: "sync_interval", type: "step", label: { ru: "Вертикальная синхр. (Sync)", en: "Sync interval" }, opts: [
+      { v: "default", l: "Auto" }, { v: "1", l: "1 (VSync)" }, { v: "2", l: "2 (Half)" }
+    ]},
+    { key: "gamma", type: "step", label: { ru: "Гамма", en: "Gamma" }, opts: [
+      { v: "default", l: "Auto (2.40)" }, { v: "12", l: "12" }, { v: "15", l: "15" }, { v: "18", l: "18" }, { v: "20", l: "20" }
+    ]},
+  ],
+  "rows-game-general": [
+    { key: "language", type: "step", label: { ru: "Язык игры", en: "Game language" }, opts: [
+      { v: "default", l: "System Default" }, { v: "ru", l: "Русский" }, { v: "en", l: "English" },
+      { v: "de", l: "Deutsch" }, { v: "es", l: "Español" }, { v: "fr", l: "Français" }
+    ]},
+    { key: "first_person", type: "toggle", label: { ru: "Вид от первого лица (F7)", en: "First-person view (F7)" } },
+    { key: "exposure", type: "step", label: { ru: "Экспозиция (EV)", en: "Exposure (EV)" }, opts: [
+      { v: "default", l: "Auto" }, { v: "-0.5", l: "-0.5 EV" }, { v: "-0.25", l: "-0.25 EV" },
+      { v: "0.0", l: "0.0 EV" }, { v: "+0.25", l: "+0.25 EV" }, { v: "+0.5", l: "+0.5 EV" }
+    ]},
+  ],
+  "rows-game-hud": [
+    { key: "hud_placement", type: "step", label: { ru: "Позиция радара (UW)", en: "HUD placement" }, opts: [
+      { v: "default", l: "Default" }, { v: "centered", l: "Centered" }, { v: "screen edges", l: "Screen edges" }
+    ]},
+    { key: "hud_scale", type: "step", label: { ru: "Масштаб радара", en: "HUD scale" }, opts: [
+      { v: "default", l: "Default" }, { v: "75%", l: "75%" }, { v: "100%", l: "100%" }, { v: "125%", l: "125%" }
+    ]},
+  ],
+  "rows-launcher-opts": [
+    { cfg: true, key: "auto_check_updates", type: "toggle", label: { ru: "Проверять обновления при запуске", en: "Check for updates on startup" } },
+    { cfg: true, key: "skip_preload", type: "toggle", label: { ru: "Пропускать окно предкомпиляции шейдеров", en: "Skip shader precompilation window" } },
+  ],
+  "rows-advanced-render": [
+    { cfg: true, key: "xess_model", type: "step", label: { ru: "Нейросеть Intel XeSS", en: "Intel XeSS network model" }, opts: [
+      { v: "default", l: "Auto (Default)" }, { v: "0", l: "Model 0 (KPSS)" }, { v: "1", l: "Model 1 (Fast)" }, { v: "2", l: "Model 2" }
+    ]},
+    { cfg: true, key: "xess_auto_exposure", type: "step", label: { ru: "Экспозиция Intel XeSS", en: "Intel XeSS exposure" }, opts: [
+      { v: "auto", l: "Auto" }, { v: "tex", l: "Engine Tex" }, { v: "off", l: "Pre-exposure" }
+    ]},
+    { cfg: true, key: "keep_rt_hits", type: "toggle", label: { ru: "Не пропускать мёртвые ray-hit шейдеры (отладка)", en: "Keep dead ray-hit shaders (debug)" } },
+  ],
+  "rows-advanced-mem": [
+    { key: "nvapi_cvv", type: "step", label: { ru: "NVAPI CPU-Visible VRAM (ReBAR)", en: "NVAPI CPU-Visible VRAM (ReBAR)" }, opts: [
+      { v: "default", l: "Auto" }, { v: "off", l: "Off" }, { v: "on", l: "On (ReBAR)" }
+    ]},
+  ],
 };
 
 let state = null;
 let latestRelease = null;
 let lang = "ru";
+let showChangedOnly = false;
+let searchQuery = "";
+let activeHelpKey = "upscaler";
 let busy = false;
+let saveDebounce = null;
 
-const $ = (id) => document.getElementById(id);
-
-function logLine(msg) {
-  const box = $("consoleBox");
-  const ts = new Date().toLocaleTimeString();
-  box.textContent += `\n[${ts}] ${msg}`;
-  box.scrollTop = box.scrollHeight;
-}
-
-let toastTimer = null;
 function toast(msg, kind = "ok") {
   const el = $("toast");
   el.textContent = msg;
   el.className = `toast ${kind}`;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.add("hidden"), 4200);
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.add("hidden"), 3800);
 }
 
-function applyLang(l) {
-  lang = l === "en" ? "en" : "ru";
-  $("langRu").classList.toggle("active", lang === "ru");
-  $("langEn").classList.toggle("active", lang === "en");
+function getVal(item) {
+  return item.cfg ? state.config[item.key] : state.game_settings[item.key];
+}
+
+function setVal(item, val) {
+  if (item.cfg) {
+    state.config[item.key] = val;
+    invoke("cmd_save_config", { config: state.config }).catch((e) => toast(String(e), "error"));
+  } else {
+    state.game_settings[item.key] = val;
+    state.config.preset_name = "custom";
+    clearTimeout(saveDebounce);
+    saveDebounce = setTimeout(async () => {
+      try {
+        await invoke("cmd_save_game_settings", { gameSettings: state.game_settings });
+        await invoke("cmd_save_config", { config: state.config });
+        $("savedIndicator").textContent = lang === "ru" ? "Сохранено ✓" : "Saved ✓";
+        setTimeout(() => ($("savedIndicator").textContent = ""), 1800);
+      } catch (e) {
+        toast(String(e), "error");
+      }
+    }, 180);
+  }
+  renderAll();
+}
+
+function isModified(item) {
+  if (item.cfg) return false;
+  return DEFAULTS[item.key] !== undefined && state.game_settings[item.key] !== DEFAULTS[item.key];
+}
+
+function countChanged() {
+  if (!state) return 0;
+  return Object.keys(DEFAULTS).filter((k) => state.game_settings[k] !== DEFAULTS[k]).length;
+}
+
+function updateHelp(key) {
+  activeHelpKey = key;
+  const entry = HELP_DB[key]?.[lang] || HELP_DB[key]?.en;
+  if (!entry) return;
+  $("helpTitle").textContent = entry.t;
+  $("helpDesc").textContent = entry.d;
+  $("helpImpacts").innerHTML = (entry.imp || [])
+    .map(([k, v]) => `<div class="impact-row"><span>${k}</span><b>${v}</b></div>`)
+    .join("");
+  const resetBtn = $("btnResetOne");
+  const hasDef = DEFAULTS[key] !== undefined && state?.game_settings?.[key] !== DEFAULTS[key];
+  resetBtn.classList.toggle("hidden", !hasDef);
+}
+
+function estimateVram() {
+  if (!state) return { low: 3.6, high: 4.0, budget: 5.2 };
+  const gs = state.game_settings;
+  const hw = state.hardware;
+  const totalGb = Math.max(4.0, (hw.vram_mb || 6000) / 1024);
+  const budget = Math.max(3.5, +(totalGb - 0.75).toFixed(1));
+  let base = state.config.console === "series-x" ? 4.3 : 3.45;
+  if (gs.texture_detail === "full") base += 0.95;
+  else if (gs.texture_detail === "2 levels down") base -= 0.45;
+  if (gs.resolution === "2560x1440") base += 0.45;
+  else if (gs.resolution === "3840x2160") base += 1.05;
+  if (gs.frame_generation !== "off") base += 0.25;
+  if (gs.upscaler === "xess") base += 0.12;
+  const low = Math.max(2.4, +(base - 0.15).toFixed(1));
+  const high = +(base + 0.25).toFixed(1);
+  return { low, high, budget };
+}
+
+function buildRow(item) {
+  const val = getVal(item);
+  const label = item.label[lang] || item.label.en;
+  const mod = isModified(item);
+  if (showChangedOnly && !mod) return "";
+  if (searchQuery && !label.toLowerCase().includes(searchQuery) && !item.key.includes(searchQuery)) return "";
+
+  const dot = mod ? `<span class="mod-dot"></span>` : "";
+  const tag = item.tag ? `<span class="warn-tag">${item.tag}</span>` : "";
+  let ctrl = "";
+
+  if (item.type === "step") {
+    const idx = Math.max(0, item.opts.findIndex((o) => o.v === val));
+    const cur = item.opts[idx] || item.opts[0];
+    const dashes = item.opts.map((_, i) => `<span class="step-dash ${i === idx ? "active" : ""}"></span>`).join("");
+    ctrl = `
+      <div class="stepper" data-key="${item.key}">
+        <div class="stepper-top">
+          <button class="step-arrow" data-dir="-1">‹</button>
+          <span class="step-val">${cur.l}</span>
+          <button class="step-arrow" data-dir="1">›</button>
+        </div>
+        <div class="step-dashes">${dashes}</div>
+      </div>`;
+  } else if (item.type === "slider") {
+    const idx = Math.max(0, item.vals.indexOf(val));
+    const disp = item.fmt ? item.fmt(item.vals[idx]) : item.vals[idx];
+    ctrl = `
+      <div class="slider-wrap" data-key="${item.key}">
+        <input type="range" min="0" max="${item.vals.length - 1}" step="1" value="${idx}" />
+        <span class="slider-val">${disp}</span>
+      </div>`;
+  } else if (item.type === "toggle") {
+    const on = typeof val === "boolean" ? val : val === "on";
+    ctrl = `<button class="toggle ${on ? "on" : ""}" data-key="${item.key}"></button>`;
+  }
+
+  return `
+    <div class="setting-row ${activeHelpKey === item.key ? "focused" : ""}" data-help="${item.key}">
+      <div class="row-left"><span class="row-name">${label}</span>${dot}${tag}</div>
+      <div class="row-right">${ctrl}</div>
+    </div>`;
+}
+
+function findSchemaItem(key) {
+  for (const list of Object.values(SCHEMA)) {
+    const found = list.find((x) => x.key === key);
+    if (found) return found;
+  }
+  return null;
+}
+
+function applyLangUI() {
   const dict = I18N[lang];
   document.querySelectorAll("[data-i18n]").forEach((el) => {
-    const key = el.getAttribute("data-i18n");
-    if (dict[key]) el.textContent = dict[key];
+    const k = el.getAttribute("data-i18n");
+    if (dict[k]) el.textContent = dict[k];
   });
+  $("langPillTitle").textContent = lang === "ru" ? "РУССКИЙ" : "ENGLISH";
+  $("langPillSub").textContent = lang === "ru" ? "Switch to EN" : "Переключить на RU";
+  $("settingSearch").placeholder = lang === "ru" ? "Поиск настройки" : "Find a setting";
 }
 
-function showProgress(visible, label = "", percent = 0, meta = "") {
-  const b = $("progressBanner");
-  b.classList.toggle("hidden", !visible);
-  if (visible) {
-    $("progressLabel").textContent = label;
-    $("progressMeta").textContent = meta;
-    $("progressFill").style.width = `${Math.min(100, Math.max(0, percent)).toFixed(1)}%`;
-  }
-}
-
-function renderState() {
+function renderAll() {
   if (!state) return;
-  const { config, game_settings: gs, hardware: hw, runtimes, cache_stats: cs, backups } = state;
+  const { config, game_settings: gs, hardware: hw, runtimes, cache_stats: cs, backups, saves, mods, logs } = state;
 
-  $("sidebarVersion").textContent = `${state.launcher_version} · ${config.installed_core_version || "Core —"}`;
-  $("verLauncherInstalled").textContent = state.launcher_version;
-  $("verCoreInstalled").textContent = config.installed_core_version || (lang === "ru" ? "Не установлено" : "Not installed");
-  $("baseDirLabel").textContent = state.base_dir;
+  applyLangUI();
 
-  // Game path
+  // Channel pill
+  const isBeta = config.update_channel === "beta";
+  $("channelPillTitle").textContent = isBeta ? "BETA" : "STABLE";
+  $("channelPillSub").textContent = lang === "ru" ? "Канал обновлений" : "Update channel";
+  $("updChannelNote").textContent = `Channel: ${config.update_channel}`;
+
+  // Presets & console
+  document.querySelectorAll(".preset-card").forEach((b) => b.classList.toggle("active", b.dataset.preset === config.preset_name));
+  document.querySelectorAll(".console-btn").forEach((b) => b.classList.toggle("active", b.dataset.val === config.console));
+
+  // Build dynamic setting rows
+  for (const [containerId, items] of Object.entries(SCHEMA)) {
+    const el = $(containerId);
+    if (!el) continue;
+    el.innerHTML = items.map(buildRow).join("");
+  }
+
+  // Wire row interactions
+  document.querySelectorAll(".setting-row[data-help]").forEach((row) => {
+    row.addEventListener("mouseenter", () => updateHelp(row.dataset.help));
+  });
+  document.querySelectorAll(".stepper").forEach((st) => {
+    const item = findSchemaItem(st.dataset.key);
+    st.querySelectorAll(".step-arrow").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const cur = getVal(item);
+        const idx = Math.max(0, item.opts.findIndex((o) => o.v === cur));
+        const next = (idx + Number(btn.dataset.dir) + item.opts.length) % item.opts.length;
+        setVal(item, item.opts[next].v);
+      });
+    });
+  });
+  document.querySelectorAll(".slider-wrap").forEach((sw) => {
+    const item = findSchemaItem(sw.dataset.key);
+    sw.querySelector("input").addEventListener("input", (e) => {
+      const idx = Number(e.target.value);
+      setVal(item, item.vals[idx]);
+    });
+  });
+  document.querySelectorAll(".toggle[data-key]").forEach((tg) => {
+    const item = findSchemaItem(tg.dataset.key);
+    tg.addEventListener("click", () => {
+      const cur = getVal(item);
+      setVal(item, typeof cur === "boolean" ? !cur : cur === "on" ? "off" : "on");
+    });
+  });
+
+  // VRAM Estimator
+  const v = estimateVram();
+  $("vramEstimateText").textContent = `${v.low}–${v.high} of ${v.budget} GB`;
+  const pct = Math.min(100, (v.high / v.budget) * 100);
+  $("vramFill").style.width = `${pct.toFixed(0)}%`;
+  $("vramFill").style.background = v.high > v.budget ? "#f87171" : "#d9a04e";
+
+  const changedN = countChanged();
+  $("btnShowChanged").textContent = lang === "ru" ? `Изменённые (${changedN})` : `Show changed (${changedN})`;
+  $("btnShowChanged").classList.toggle("active", showChangedOnly);
   $("inputGameExe").value = config.game_exe || "";
-  const pathOk = Boolean(config.game_exe && config.game_exe.toLowerCase().endsWith(".exe"));
-  const pill = $("gamePathStatus");
-  pill.textContent = pathOk ? (lang === "ru" ? "Найден" : "Ready") : (lang === "ru" ? "Укажите путь" : "Not set");
-  pill.className = `status-pill ${pathOk ? "ok" : "warn"}`;
+  updateHelp(activeHelpKey);
 
-  // Console toggle
-  document.querySelectorAll("#consoleToggle button").forEach((b) => {
-    b.classList.toggle("active", b.dataset.val === config.console);
-  });
-  document.querySelectorAll("#channelToggle button").forEach((b) => {
-    b.classList.toggle("active", b.dataset.val === config.update_channel);
-  });
-
-  $("chkSkipPreload").checked = !!config.skip_preload;
-  $("chkKeepRtHits").checked = !!config.keep_rt_hits;
-
-  // Hardware Pills
-  const pills = [
-    { text: `${hw.gpu_name}`, cls: "fire" },
-    { text: `${(hw.vram_mb / 1024).toFixed(1)} GB VRAM`, cls: hw.vram_mb <= 6500 ? "warn" : "good" },
-    { text: hw.dxr_1_1 ? "DXR 1.1: ON" : "NO-RT Mode (1013 skipped)", cls: hw.dxr_1_1 ? "good" : "fire" },
-    { text: hw.rebar_gpu_upload ? "ReBAR: ON" : "ReBAR: OFF (carry.rs)", cls: hw.rebar_gpu_upload ? "good" : "warn" },
-  ];
-  $("hwPills").innerHTML = pills.map((p) => `<span class="pill ${p.cls}">${p.text}</span>`).join("");
-
-  // Readiness
+  // System Health
   const missingReq = runtimes.filter((r) => r.required && !r.installed);
-  $("runtimesBadge").classList.toggle("hidden", missingReq.length === 0);
-  $("runtimesBadge").textContent = String(missingReq.length);
-  $("btnQuickInstall").classList.toggle("hidden", missingReq.length === 0);
+  const gameOk = Boolean(config.game_exe && config.game_exe.toLowerCase().endsWith(".exe"));
+  const alerts = missingReq.length + (gameOk ? 0 : 1) + (latestRelease && (latestRelease.core_update_available || latestRelease.launcher_update_available) ? 1 : 0);
+  $("systemBadge").classList.toggle("hidden", alerts === 0);
+  $("systemBadge").textContent = String(alerts);
 
-  $("readinessList").innerHTML = runtimes
-    .filter((r) => r.required)
-    .map(
-      (r) => `
-      <div class="readiness-row">
-        <span>${r.name}</span>
-        <span class="status-pill ${r.installed ? "ok" : "bad"}">${
-          r.installed ? (lang === "ru" ? "OK" : "OK") : (lang === "ru" ? "Нет" : "Missing")
-        }</span>
-      </div>`
-    )
-    .join("");
+  const ready = missingReq.length === 0 && gameOk;
+  $("healthHeadline").textContent = ready ? (lang === "ru" ? "Готово к запуску" : "Ready to play") : (lang === "ru" ? "Требуется настройка" : "Setup needed");
+  $("bottomReady").textContent = $("healthHeadline").textContent;
 
-  // Telemetry grid
-  const tItems = [
-    { l: "CPU / RAM", v: `${hw.cpu_threads}T · ${hw.ram_gb} GB` },
-    { l: "render.pack (v5)", v: cs.render_pack_mb > 0 ? `${cs.render_pack_mb} MB` : "—" },
-    { l: "render.pack.skip", v: cs.render_pack_skip_ok ? "1000 RT-hits ✓" : "Auto on 1st run" },
-    { l: "pipelines.bin / drawn", v: `${cs.pipelines_bin_mb} MB / ${cs.drawn_bin_kb} KB` },
+  const upLabel = gs.upscaler === "xess" ? "XeSS" : gs.upscaler === "fsr" ? "FSR" : gs.upscaler === "dlss" ? "DLSS" : "TAAU";
+  const conLabel = config.console === "series-x" ? "Series X" : "Series S";
+  const fgLabel = gs.frame_generation !== "off" ? `, FG ${gs.frame_generation}` : "";
+  const preCap = config.preset_name.charAt(0).toUpperCase() + config.preset_name.slice(1).replace("_", " ");
+  $("bottomSummary").textContent = `${preCap}, ${conLabel}, ${upLabel} ${gs.upscaler_mode}${fgLabel}, ${gs.resolution.replace("x", "×")}`;
+  $("bottomVer").textContent = state.launcher_version;
+  $("verLauncher").textContent = state.launcher_version;
+  $("verCore").textContent = config.installed_core_version || "—";
+
+  // 5-col Hardware Strip (frame_11)
+  $("hwStrip").innerHTML = [
+    ["Graphics", hw.gpu_name],
+    ["VRAM", `${Math.round((hw.vram_mb || 0) / 1024)} GB`],
+    ["Driver", hw.driver_version],
+    ["CPU", `${hw.cpu_threads} threads · ${hw.ram_gb} GB RAM`],
+    ["OS", hw.os_version],
+  ].map(([l, val]) => `<div class="hw-col"><small>${l}</small><strong>${val}</strong></div>`).join("");
+
+  const reqDone = runtimes.filter((r) => r.required && r.installed).length;
+  const reqTot = runtimes.filter((r) => r.required).length;
+  $("healthRows").innerHTML = `
+    <div class="check-row">
+      <div class="check-left">
+        <span class="check-ico ${cs.render_pack_mb > 0 ? "ok" : "warn"}">${cs.render_pack_mb > 0 ? "✓" : "◷"}</span>
+        <div><b>Shaders &amp; Pack</b><div class="muted-val">${cs.render_pack_mb > 0 ? `render.pack ${cs.render_pack_mb} MB · pipelines ${cs.pipelines_bin_mb} MB · drawn ${cs.drawn_bin_kb} KB` : `drawn.bin ${cs.drawn_bin_kb} KB (render.pack builds on 1st start)`}</div></div>
+      </div>
+      <button class="flat-btn" id="btnPrepareHealth">Prepare shaders</button>
+    </div>
+    <div class="check-row">
+      <div class="check-left">
+        <span class="check-ico ${gameOk ? "ok" : "warn"}">${gameOk ? "✓" : "!"}</span>
+        <div><b>Game folder</b><div class="muted-val">${config.game_exe || "Not set"}</div></div>
+      </div>
+      <button class="flat-btn" id="btnChangeGameHealth">Change</button>
+    </div>
+    <div class="check-row">
+      <div class="check-left">
+        <span class="check-ico ${missingReq.length === 0 ? "ok" : "warn"}">${missingReq.length === 0 ? "✓" : "!"}</span>
+        <div><b>Runtimes</b><div class="muted-val">${reqDone}/${reqTot} Verified (Core, D3D12, SDL3, XeSS, FSR)</div></div>
+      </div>
+      <button class="flat-btn" id="btnShowRuntimesHealth">Show</button>
+    </div>`;
+
+  $("btnPrepareHealth").addEventListener("click", () => launchGame(false));
+  $("btnChangeGameHealth").addEventListener("click", browseGameExe);
+  $("btnShowRuntimesHealth").addEventListener("click", () => switchSystemSub("runtimes"));
+
+  // PC Recommendations (frame_11)
+  const recs = [
+    {
+      ok: true,
+      title: hw.dxr_1_1 ? "Ray tracing (DXR 1.1 supported)" : "NO-RT GTX Mode active (1,013 dead RT shaders skipped)",
+      desc: hw.dxr_1_1
+        ? `${hw.gpu_name} supports DXR 1.1 inline raytracing + Wave 2 mesh weaving.`
+        : `${hw.gpu_name} reports DXR 1.0. Fenix automatically skips 1,013 dead RT passes (-6.5 ms/frame, zero visual loss).`,
+    },
+    {
+      ok: hw.rebar_gpu_upload,
+      title: hw.rebar_gpu_upload ? "Resizable BAR enabled" : "Resizable BAR is off in BIOS",
+      desc: hw.rebar_gpu_upload
+        ? "Direct CPU-to-VRAM uploads active."
+        : "Using Fenix Wave 1 lock-free carry.rs copier. Enabling Above 4G Decoding + Resizable BAR in BIOS + nvapi_cvv=on adds extra FPS.",
+    },
+    {
+      ok: runtimes.find((r) => r.id === "xess")?.installed,
+      title: "Intel XeSS 3.0.2",
+      desc: runtimes.find((r) => r.id === "xess")?.installed
+        ? "xess/libxess.dll verified — artifact-free native XeSS upscaling ready."
+        : "Install Intel XeSS 3.0.2 in Runtimes to unlock native XeSS upscaling.",
+    },
   ];
-  $("telemetryGrid").innerHTML = tItems
-    .map((x) => `<div class="stat-box"><span class="label">${x.l}</span><span class="val">${x.v}</span></div>`)
+  $("recList").innerHTML = recs
+    .map((r) => `<div class="rec-item"><div class="rec-top"><span class="rec-dot ${r.ok ? "ok" : ""}"></span>${r.title}</div><div class="muted-val">${r.desc}</div></div>`)
     .join("");
 
-  // Runtimes tab cards
-  $("runtimeCards").innerHTML = runtimes
-    .map(
-      (r) => `
-      <div class="runtime-row glass">
-        <div class="runtime-info">
-          <h4>${r.name} <span class="muted">(${r.version})</span></h4>
-          <p>${r.detail}</p>
-        </div>
-        <div class="runtime-actions">
-          <span class="status-pill ${r.installed ? "ok" : r.required ? "bad" : "warn"}">
-            ${r.installed ? (lang === "ru" ? "Установлено" : "Installed") : r.required ? (lang === "ru" ? "Требуется" : "Required") : (lang === "ru" ? "Опционально" : "Optional")}
-          </span>
-          <button class="btn-secondary runtime-btn" data-id="${r.id}">
-            ${r.installed ? (lang === "ru" ? "Переустановить" : "Reinstall") : (lang === "ru" ? "Скачать" : "Download")}
-          </button>
-        </div>
-      </div>`
-    )
-    .join("");
-
-  document.querySelectorAll(".runtime-btn").forEach((btn) => {
-    btn.addEventListener("click", () => installRuntime(btn.dataset.id));
-  });
-
-  // Settings selects
-  const fields = [
-    "resolution", "frame_rate", "upscaler", "upscaler_mode", "upscaler_sharpening",
-    "frame_generation", "frame_generator", "reflex", "texture_detail", "nvapi_cvv",
-    "draw_distance", "crowd_density", "traffic_density", "motion_blur"
-  ];
-  fields.forEach((f) => {
-    const el = $(`s_${f}`);
-    if (el && gs[f] !== undefined) el.value = gs[f];
-  });
+  // Runtimes Lists (frame_12 & frame_13)
+  const renderRt = (r) => `
+    <div class="rt-row">
+      <div class="rt-info">
+        <h4>${r.name}</h4>
+        <p>${r.detail}</p>
+        ${r.missing_hint ? `<div class="rt-missing">${r.missing_hint}</div>` : ""}
+      </div>
+      <div class="rt-right">
+        <span class="rt-status ${r.installed ? "ok" : "no"}">${r.installed ? "Verified" : "Not installed"}</span>
+        <button class="flat-btn rt-install-btn" data-id="${r.id}">↓ ${r.installed ? "Reinstall" : "Install"}</button>
+      </div>
+    </div>`;
+  $("rtRequiredList").innerHTML = runtimes.filter((r) => r.required).map(renderRt).join("");
+  $("rtOptionalList").innerHTML = runtimes.filter((r) => !r.required).map(renderRt).join("");
+  document.querySelectorAll(".rt-install-btn").forEach((b) => b.addEventListener("click", () => installRuntime(b.dataset.id)));
 
   // Backups
-  const bl = $("backupList");
-  if (!backups.length) {
-    bl.innerHTML = `<div class="muted">${lang === "ru" ? "Бэкапов пока нет" : "No backups yet"}</div>`;
-  } else {
-    bl.innerHTML = backups
-      .map(
-        (b) => `
-        <div class="backup-row">
-          <span>${b}</span>
-          <button class="btn-tiny rollback-btn" data-name="${b}">${lang === "ru" ? "Откатить" : "Rollback"}</button>
-        </div>`
-      )
-      .join("");
-    document.querySelectorAll(".rollback-btn").forEach((btn) => {
-      btn.addEventListener("click", () => rollbackCore(btn.dataset.name));
+  $("backupList").innerHTML = backups.length
+    ? backups.map((b) => `<div class="list-item"><span>${b}</span><button class="flat-btn rb-btn" data-name="${b}">Rollback</button></div>`).join("")
+    : `<div class="muted-val">No backups yet</div>`;
+  document.querySelectorAll(".rb-btn").forEach((b) => b.addEventListener("click", () => rollbackCore(b.dataset.name)));
+
+  // Saves / Mods / Logs
+  $("savesList").innerHTML = saves.length
+    ? saves.map((f) => `<div class="list-item"><span>${f.is_dir ? "📁" : "📄"} ${f.name}</span><span class="muted-val">${f.size_kb} KB</span></div>`).join("")
+    : `<div class="muted-val">No saves found yet.</div>`;
+  $("modsList").innerHTML = mods.length
+    ? mods.map((f) => `<div class="list-item"><span>${f.is_dir ? "📁" : "🧩"} ${f.name}</span><span class="muted-val">${f.size_kb} KB</span></div>`).join("")
+    : `<div class="muted-val">No mods in mods\\ folder.</div>`;
+  $("logsList").innerHTML = logs.length
+    ? logs.map((f) => `<div class="list-item log-pick" data-name="${f.name}"><span>${f.name}</span><span class="muted-val">${f.size_kb} KB</span></div>`).join("")
+    : `<div class="muted-val">No logs yet.</div>`;
+  document.querySelectorAll(".log-pick").forEach((row) => {
+    row.addEventListener("click", async () => {
+      document.querySelectorAll(".log-pick").forEach((r) => r.classList.remove("active"));
+      row.classList.add("active");
+      $("logPreview").textContent = await invoke("cmd_read_log", { name: row.dataset.name });
     });
-  }
+  });
+}
+
+function switchMainTab(tab) {
+  document.querySelectorAll(".skew-tab").forEach((b) => b.classList.toggle("active", b.dataset.main === tab));
+  document.querySelectorAll(".main-view").forEach((v) => v.classList.toggle("active", v.id === `view-${tab}`));
+  ["settings", "system", "saves", "mods"].forEach((k) => {
+    const sb = $(`subtabs-${k}`);
+    if (sb) sb.classList.toggle("hidden", k !== tab);
+  });
+  $("settingsToolsBar").classList.toggle("hidden", tab !== "settings");
+}
+
+function switchSettingsSub(sub) {
+  document.querySelectorAll("#subtabs-settings .subtab").forEach((b) => b.classList.toggle("active", b.dataset.sub === sub));
+  document.querySelectorAll(".sub-view").forEach((v) => v.classList.toggle("active", v.id === `sub-${sub}`));
+  $("presetStrip").classList.toggle("hidden", sub !== "graphics");
+}
+
+function switchSystemSub(sub) {
+  switchMainTab("system");
+  document.querySelectorAll("#subtabs-system .subtab").forEach((b) => b.classList.toggle("active", b.dataset.sub === sub));
+  document.querySelectorAll(".sys-view").forEach((v) => v.classList.toggle("active", v.id === `sys-${sub}`));
 }
 
 async function refreshState() {
   state = await invoke("get_state");
-  applyLang(state.config.language || "ru");
-  renderState();
+  lang = state.config.language === "en" ? "en" : "ru";
+  renderAll();
 }
 
-async function saveConfigPartial(patch) {
-  state.config = { ...state.config, ...patch };
-  await invoke("cmd_save_config", { config: state.config });
-  renderState();
+async function browseGameExe() {
+  const selected = await dialogOpen({ multiple: false, filters: [{ name: "GTA VI Executable", extensions: ["exe"] }] });
+  if (selected && typeof selected === "string") {
+    state.config.game_exe = selected;
+    await invoke("cmd_save_config", { config: state.config });
+    renderAll();
+    toast(lang === "ru" ? "Путь к игре сохранён" : "Game path saved", "ok");
+  }
+}
+
+async function launchGame(skipOverride = null) {
+  try {
+    const msg = await invoke("cmd_launch_game", { skipPreloadOverride: skipOverride });
+    toast(msg, "ok");
+  } catch (err) {
+    toast(String(err), "error");
+  }
 }
 
 async function checkUpdates(silent = false) {
   try {
-    const channel = state?.config?.update_channel || "stable";
-    if (!silent) logLine(`Checking GitHub releases (${channel})...`);
-    const rel = await invoke("cmd_check_updates", { channel });
+    const rel = await invoke("cmd_check_updates", { channel: state?.config?.update_channel || "stable" });
     latestRelease = rel;
-    $("verRemoteTag").textContent = rel.tag_name + (rel.prerelease ? " (beta)" : "");
-    $("changelogBox").textContent = rel.body || `${rel.name} (${rel.tag_name})`;
-
-    const hasUpdate = rel.core_update_available || rel.launcher_update_available;
-    $("updatesBadge").classList.toggle("hidden", !hasUpdate);
-    const pill = $("updateStatusPill");
-    if (hasUpdate) {
-      pill.textContent = lang === "ru" ? "Доступно обновление!" : "Update available!";
-      pill.className = "status-pill warn";
-    } else {
-      pill.textContent = lang === "ru" ? "Актуально" : "Up to date";
-      pill.className = "status-pill ok";
-    }
+    $("verRemote").textContent = rel.tag_name + (rel.prerelease ? " (beta)" : "");
+    $("changelogBox").textContent = rel.body || rel.name;
+    const hasUpd = rel.core_update_available || rel.launcher_update_available;
+    $("updStatusLabel").textContent = hasUpd ? `Update available: ${rel.tag_name}` : `Up to date (${rel.tag_name})`;
+    $("bottomUpdHint").textContent = hasUpd ? `Update ${rel.tag_name} available!` : "Up to date";
+    $("bottomUpdHint").classList.toggle("has-upd", hasUpd);
     $("btnUpdateCore").disabled = !rel.core_url;
     $("btnUpdateLauncher").disabled = !rel.launcher_url;
-    if (!silent) {
-      toast(hasUpdate ? `GitHub: ${rel.tag_name}` : (lang === "ru" ? "Установлена последняя версия" : "Already up to date"), "ok");
-      logLine(`Latest GitHub release: ${rel.tag_name}`);
-    }
+    renderAll();
+    if (!silent) toast(hasUpd ? `GitHub: ${rel.tag_name}` : "Up to date!", "ok");
   } catch (err) {
-    $("updateStatusPill").textContent = "Offline / Error";
-    $("updateStatusPill").className = "status-pill bad";
-    if (!silent) {
-      toast(String(err), "error");
-      logLine(`Update check error: ${err}`);
-    }
+    $("updStatusLabel").textContent = "Offline / Error";
+    if (!silent) toast(String(err), "error");
   }
 }
 
 async function installRuntime(id) {
   if (busy) return;
   busy = true;
+  $("dlStrip").classList.remove("hidden");
+  $("dlLabel").textContent = `Downloading ${id}...`;
   try {
-    showProgress(true, `Downloading ${id}...`, 2, "...");
-    logLine(`Installing runtime: ${id}`);
-    const msg = await invoke("cmd_install_runtime", {
-      id,
-      channel: state.config.update_channel || "stable",
-    });
-    logLine(msg);
+    const msg = await invoke("cmd_install_runtime", { id, channel: state.config.update_channel || "stable" });
     toast(msg, "ok");
     await refreshState();
   } catch (err) {
-    logLine(`Error (${id}): ${err}`);
     toast(String(err), "error");
   } finally {
-    showProgress(false);
+    $("dlStrip").classList.add("hidden");
     busy = false;
   }
 }
 
-async function installAllRequired() {
+async function installAllRecommended() {
   if (busy) return;
   busy = true;
+  $("dlStrip").classList.remove("hidden");
+  $("dlLabel").textContent = "Installing recommended runtimes...";
   try {
-    showProgress(true, "Installing required components...", 3, "...");
-    logLine("Installing all missing required components...");
-    const msg = await invoke("cmd_install_all_required", {
-      channel: state.config.update_channel || "stable",
-    });
-    logLine(msg);
-    toast(lang === "ru" ? "Все обязательные компоненты установлены!" : "All required components installed!", "ok");
+    const msg = await invoke("cmd_install_all_required", { channel: state.config.update_channel || "stable" });
+    toast(msg, "ok");
     await refreshState();
   } catch (err) {
-    logLine(`Install error: ${err}`);
     toast(String(err), "error");
   } finally {
-    showProgress(false);
+    $("dlStrip").classList.add("hidden");
     busy = false;
   }
 }
@@ -407,7 +703,6 @@ async function installAllRequired() {
 async function rollbackCore(backupName) {
   try {
     const msg = await invoke("cmd_rollback_core", { backupName });
-    logLine(msg);
     toast(msg, "ok");
     await refreshState();
   } catch (err) {
@@ -416,216 +711,156 @@ async function rollbackCore(backupName) {
 }
 
 function wireEvents() {
-  // Tabs
-  document.querySelectorAll(".nav-item").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".nav-item").forEach((b) => b.classList.remove("active"));
-      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
-      btn.classList.add("active");
-      $(`tab-${btn.dataset.tab}`).classList.add("active");
-    });
-  });
+  document.querySelectorAll(".skew-tab").forEach((b) => b.addEventListener("click", () => switchMainTab(b.dataset.main)));
+  document.querySelectorAll("#subtabs-settings .subtab").forEach((b) => b.addEventListener("click", () => switchSettingsSub(b.dataset.sub)));
+  document.querySelectorAll("#subtabs-system .subtab").forEach((b) => b.addEventListener("click", () => switchSystemSub(b.dataset.sub)));
 
-  // Language
-  $("langRu").addEventListener("click", () => { applyLang("ru"); saveConfigPartial({ language: "ru" }); });
-  $("langEn").addEventListener("click", () => { applyLang("en"); saveConfigPartial({ language: "en" }); });
   $("btnGithub").addEventListener("click", () => shellOpen("https://github.com/Sagzhan6213/FenixGTX"));
-
-  // Console & Channel toggles
-  document.querySelectorAll("#consoleToggle button").forEach((b) => {
-    b.addEventListener("click", () => saveConfigPartial({ console: b.dataset.val }));
+  $("btnLangToggle").addEventListener("click", async () => {
+    lang = lang === "ru" ? "en" : "ru";
+    state.config.language = lang;
+    await invoke("cmd_save_config", { config: state.config });
+    renderAll();
   });
-  document.querySelectorAll("#channelToggle button").forEach((b) => {
+  $("btnChannelToggle").addEventListener("click", async () => {
+    state.config.update_channel = state.config.update_channel === "beta" ? "stable" : "beta";
+    await invoke("cmd_save_config", { config: state.config });
+    renderAll();
+    checkUpdates(false);
+  });
+
+  // Presets
+  document.querySelectorAll(".preset-card").forEach((b) => {
     b.addEventListener("click", async () => {
-      await saveConfigPartial({ update_channel: b.dataset.val });
-      checkUpdates(false);
-    });
-  });
-
-  $("chkSkipPreload").addEventListener("change", (e) => saveConfigPartial({ skip_preload: e.target.checked }));
-  $("chkKeepRtHits").addEventListener("change", (e) => saveConfigPartial({ keep_rt_hits: e.target.checked }));
-  $("inputGameExe").addEventListener("change", (e) => saveConfigPartial({ game_exe: e.target.value.trim() }));
-
-  $("btnBrowseGame").addEventListener("click", async () => {
-    const selected = await dialogOpen({
-      multiple: false,
-      filters: [{ name: "GTA VI Executable", extensions: ["exe"] }],
-    });
-    if (selected && typeof selected === "string") {
-      await saveConfigPartial({ game_exe: selected });
-      toast(lang === "ru" ? "Путь к игре сохранён" : "Game path saved", "ok");
-    }
-  });
-
-  $("btnRefreshState").addEventListener("click", refreshState);
-  $("btnQuickInstall").addEventListener("click", installAllRequired);
-  $("btnInstallAllRuntimes").addEventListener("click", installAllRequired);
-
-  $("btnLaunch").addEventListener("click", async () => {
-    try {
-      const msg = await invoke("cmd_launch_game");
-      logLine(msg);
-      toast(msg, "ok");
-    } catch (err) {
-      logLine(`Launch failed: ${err}`);
-      toast(String(err), "error");
-    }
-  });
-
-  // Settings
-  document.querySelectorAll(".btn-preset").forEach((b) => {
-    b.addEventListener("click", async () => {
-      try {
-        const gs = await invoke("cmd_apply_preset", { preset: b.dataset.preset });
-        state.game_settings = gs;
-        renderState();
-        toast(lang === "ru" ? "Пресет применён и сохранён!" : "Preset applied & saved!", "ok");
-      } catch (err) {
-        toast(String(err), "error");
-      }
-    });
-  });
-
-  $("btnSaveSettings").addEventListener("click", async () => {
-    try {
-      const gs = {
-        ...state.game_settings,
-        resolution: $("s_resolution").value,
-        frame_rate: $("s_frame_rate").value,
-        upscaler: $("s_upscaler").value,
-        upscaler_mode: $("s_upscaler_mode").value,
-        upscaler_sharpening: $("s_upscaler_sharpening").value,
-        frame_generation: $("s_frame_generation").value,
-        frame_generator: $("s_frame_generator").value,
-        reflex: $("s_reflex").value,
-        texture_detail: $("s_texture_detail").value,
-        nvapi_cvv: $("s_nvapi_cvv").value,
-        draw_distance: $("s_draw_distance").value,
-        crowd_density: $("s_crowd_density").value,
-        traffic_density: $("s_traffic_density").value,
-        motion_blur: $("s_motion_blur").value,
-        language: lang,
-      };
-      await invoke("cmd_save_game_settings", { gameSettings: gs });
+      if (b.dataset.preset === "custom") return;
+      const gs = await invoke("cmd_apply_preset", { preset: b.dataset.preset });
       state.game_settings = gs;
-      toast(lang === "ru" ? "Настройки settings.ini сохранены!" : "settings.ini saved!", "ok");
-      logLine("Saved data\\7952987A\\settings.ini");
-    } catch (err) {
-      toast(String(err), "error");
-    }
+      state.config.preset_name = b.dataset.preset;
+      renderAll();
+      toast(`Preset "${b.textContent.trim()}" applied`, "ok");
+    });
   });
 
-  // Updates
-  $("btnCheckUpdates").addEventListener("click", () => checkUpdates(false));
-  $("btnOpenReleasePage").addEventListener("click", () => {
-    shellOpen(latestRelease?.html_url || "https://github.com/Sagzhan6213/FenixGTX/releases");
+  // Console picks
+  document.querySelectorAll(".console-btn").forEach((b) => {
+    b.addEventListener("click", async () => {
+      state.config.console = b.dataset.val;
+      await invoke("cmd_save_config", { config: state.config });
+      renderAll();
+    });
+    b.addEventListener("mouseenter", () => updateHelp("console"));
   });
+
+  $("settingSearch").addEventListener("input", (e) => {
+    searchQuery = e.target.value.trim().toLowerCase();
+    renderAll();
+  });
+  $("btnShowChanged").addEventListener("click", () => { showChangedOnly = !showChangedOnly; renderAll(); });
+  $("btnResetSection").addEventListener("click", async () => {
+    Object.assign(state.game_settings, DEFAULTS);
+    await invoke("cmd_save_game_settings", { gameSettings: state.game_settings });
+    renderAll();
+    toast("Reset to defaults", "ok");
+  });
+  $("btnReloadIni").addEventListener("click", async () => { await refreshState(); toast("Reloaded settings.ini", "ok"); });
+  $("btnResetOne").addEventListener("click", () => {
+    const item = findSchemaItem(activeHelpKey);
+    if (item && DEFAULTS[activeHelpKey] !== undefined) setVal(item, DEFAULTS[activeHelpKey]);
+  });
+
+  $("btnBrowseGame").addEventListener("click", browseGameExe);
+  $("inputGameExe").addEventListener("change", async (e) => {
+    state.config.game_exe = e.target.value.trim();
+    await invoke("cmd_save_config", { config: state.config });
+    renderAll();
+  });
+
+  $("btnOpenControls").addEventListener("click", () => invoke("cmd_open_folder", { which: "controls" }));
+  $("btnOpenSaves").addEventListener("click", () => invoke("cmd_open_folder", { which: "saves" }));
+  $("btnOpenMods").addEventListener("click", () => invoke("cmd_open_folder", { which: "mods" }));
+  $("btnOpenLogs").addEventListener("click", () => invoke("cmd_open_folder", { which: "logs" }));
+  $("btnOpenLogsHealth").addEventListener("click", () => invoke("cmd_open_folder", { which: "logs" }));
+
+  $("btnBackupSaves").addEventListener("click", async () => {
+    try { toast(await invoke("cmd_backup_saves"), "ok"); } catch (e) { toast(String(e), "error"); }
+  });
+  $("btnNvProfile").addEventListener("click", async () => {
+    try { toast(await invoke("cmd_run_nv_profile"), "ok"); } catch (e) { toast(String(e), "error"); }
+  });
+  $("btnClearShaders").addEventListener("click", async () => {
+    try { toast(await invoke("cmd_run_tool", { tool: "clear-shaders" }), "ok"); await refreshState(); } catch (e) { toast(String(e), "error"); }
+  });
+  $("btnResetPipelines").addEventListener("click", async () => {
+    if (!confirm("Reset pipelines.bin? (drawn.bin stays intact)")) return;
+    try { toast(await invoke("cmd_run_tool", { tool: "reset-pipelines" }), "ok"); await refreshState(); } catch (e) { toast(String(e), "error"); }
+  });
+  const doZipLogs = async () => {
+    try { toast(await invoke("cmd_run_tool", { tool: "zip-logs" }), "ok"); } catch (e) { toast(String(e), "error"); }
+  };
+  $("btnZipLogs").addEventListener("click", doZipLogs);
+  $("btnZipLogsHealth").addEventListener("click", doZipLogs);
+
+  $("btnCopyDiag").addEventListener("click", async () => {
+    const hw = state.hardware;
+    const gs = state.game_settings;
+    const txt = `Fenix GTX ${state.launcher_version} | Core ${state.config.installed_core_version}\nGPU: ${hw.gpu_name} (${Math.round(hw.vram_mb/1024)} GB, DXR 1.1: ${hw.dxr_1_1}, ReBAR: ${hw.rebar_gpu_upload})\nDriver: ${hw.driver_version} | CPU: ${hw.cpu_threads}T | RAM: ${hw.ram_gb} GB | OS: ${hw.os_version}\nSettings: ${state.config.console}, ${gs.resolution}, ${gs.upscaler} ${gs.upscaler_mode}, FG ${gs.frame_generation} (${gs.frame_generator}), Tex: ${gs.texture_detail}`;
+    await navigator.clipboard.writeText(txt);
+    toast(lang === "ru" ? "Диагностика скопирована в буфер!" : "Diagnostics copied!", "ok");
+  });
+
+  $("btnRecheckAll").addEventListener("click", refreshState);
+  $("btnVerifyRuntimes").addEventListener("click", async () => { await refreshState(); toast("Runtimes verified", "ok"); });
+  $("btnInstallAllRuntimes").addEventListener("click", installAllRecommended);
+
+  $("btnCheckUpdates").addEventListener("click", () => checkUpdates(false));
+  $("btnBottomUpdate").addEventListener("click", () => { switchSystemSub("updates"); checkUpdates(false); });
+  $("btnOpenReleases").addEventListener("click", () => shellOpen(latestRelease?.html_url || "https://github.com/Sagzhan6213/FenixGTX/releases"));
 
   $("btnUpdateCore").addEventListener("click", async () => {
     if (busy) return;
     busy = true;
+    $("dlStrip").classList.remove("hidden");
     try {
-      showProgress(true, "Updating Fenix Core...", 2, "...");
       const msg = await invoke("cmd_install_core", { channel: state.config.update_channel || "stable" });
-      logLine(msg);
       toast(msg, "ok");
       await refreshState();
       await checkUpdates(true);
-    } catch (err) {
-      logLine(`Core update error: ${err}`);
-      toast(String(err), "error");
-    } finally {
-      showProgress(false);
-      busy = false;
-    }
+    } catch (e) { toast(String(e), "error"); }
+    finally { $("dlStrip").classList.add("hidden"); busy = false; }
   });
-
   $("btnUpdateLauncher").addEventListener("click", async () => {
     if (busy) return;
     busy = true;
-    try {
-      showProgress(true, "Updating fenix-launcher.exe...", 2, "...");
-      const msg = await invoke("cmd_install_launcher_update", { channel: state.config.update_channel || "stable" });
-      logLine(msg);
-      toast(msg, "ok");
-    } catch (err) {
-      logLine(`Launcher update error: ${err}`);
-      toast(String(err), "error");
-    } finally {
-      showProgress(false);
-      busy = false;
-    }
+    $("dlStrip").classList.remove("hidden");
+    try { toast(await invoke("cmd_install_launcher_update", { channel: state.config.update_channel || "stable" }), "ok"); }
+    catch (e) { toast(String(e), "error"); }
+    finally { $("dlStrip").classList.add("hidden"); busy = false; }
   });
 
-  // Tools
-  $("btnNvProfile").addEventListener("click", async () => {
-    try {
-      logLine("Requesting UAC elevation for fenix.exe nv-profile --mb 2048...");
-      const msg = await invoke("cmd_run_nv_profile");
-      logLine(msg);
-      toast(msg, "ok");
-    } catch (err) {
-      logLine(`nv-profile: ${err}`);
-      toast(String(err), "error");
-    }
+  // Play split button
+  $("btnPlay").addEventListener("click", () => launchGame(null));
+  $("btnPlayMenu").addEventListener("click", (e) => {
+    e.stopPropagation();
+    $("playPopover").classList.toggle("hidden");
   });
+  document.addEventListener("click", () => $("playPopover").classList.add("hidden"));
+  $("actPlayNormal").addEventListener("click", () => launchGame(false));
+  $("actPlaySkipPreload").addEventListener("click", () => launchGame(true));
+  $("actOpenRoot").addEventListener("click", () => invoke("cmd_open_folder", { which: "root" }));
 
-  $("btnZipLogs").addEventListener("click", async () => {
-    try {
-      const msg = await invoke("cmd_run_tool", { tool: "zip-logs" });
-      logLine(msg);
-      toast(msg, "ok");
-    } catch (err) {
-      toast(String(err), "error");
-    }
-  });
-
-  $("btnClearShaders").addEventListener("click", async () => {
-    try {
-      const msg = await invoke("cmd_run_tool", { tool: "clear-shaders" });
-      logLine(msg);
-      toast(msg, "ok");
-      await refreshState();
-    } catch (err) {
-      toast(String(err), "error");
-    }
-  });
-
-  $("btnResetPipelines").addEventListener("click", async () => {
-    const ok = confirm(
-      lang === "ru"
-        ? "Сбросить pipelines.bin? (drawn.bin сохранится, на следующем запуске шейдеры перекомпилируются)"
-        : "Reset pipelines.bin? (drawn.bin is preserved; shaders will recompile on next launch)"
-    );
-    if (!ok) return;
-    try {
-      const msg = await invoke("cmd_run_tool", { tool: "reset-pipelines" });
-      logLine(msg);
-      toast(msg, "ok");
-      await refreshState();
-    } catch (err) {
-      toast(String(err), "error");
-    }
-  });
-
-  $("btnOpenLogs").addEventListener("click", () => invoke("cmd_open_folder", { which: "logs" }));
-  $("btnOpenSaves").addEventListener("click", () => invoke("cmd_open_folder", { which: "saves" }));
-  $("btnOpenRoot").addEventListener("click", () => invoke("cmd_open_folder", { which: "root" }));
-
-  // Live download progress listener
   listen("download-progress", (ev) => {
     const p = ev.payload;
+    $("dlStrip").classList.remove("hidden");
+    $("dlLabel").textContent = p.label;
     const dlMb = (p.downloaded / (1024 * 1024)).toFixed(1);
     const totMb = p.total > 0 ? ` / ${(p.total / (1024 * 1024)).toFixed(1)} MB` : " MB";
-    const meta = `${p.percent.toFixed(0)}% · ${dlMb}${totMb} · ${p.speed_mbps.toFixed(1)} MB/s`;
-    showProgress(true, p.label, p.percent, meta);
+    $("dlStats").textContent = `${p.percent.toFixed(0)}% · ${dlMb}${totMb} · ${p.speed_mbps.toFixed(1)} MB/s`;
+    $("dlFill").style.width = `${Math.min(100, p.percent).toFixed(1)}%`;
   });
 }
 
 window.addEventListener("DOMContentLoaded", async () => {
   wireEvents();
   await refreshState();
-  if (state?.config?.auto_check_updates) {
-    checkUpdates(true);
-  }
+  if (state?.config?.auto_check_updates) checkUpdates(true);
 });

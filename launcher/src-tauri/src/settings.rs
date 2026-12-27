@@ -15,8 +15,11 @@ pub struct LauncherConfig {
     pub update_channel: String,
     pub keep_rt_hits: bool,
     pub skip_preload: bool,
+    pub xess_model: String,
+    pub xess_auto_exposure: String,
     pub installed_core_version: String,
     pub auto_check_updates: bool,
+    pub preset_name: String,
 }
 
 impl Default for LauncherConfig {
@@ -28,8 +31,11 @@ impl Default for LauncherConfig {
             update_channel: "stable".to_string(),
             keep_rt_hits: false,
             skip_preload: false,
+            xess_model: "default".to_string(),
+            xess_auto_exposure: "auto".to_string(),
             installed_core_version: String::new(),
             auto_check_updates: true,
+            preset_name: "custom".to_string(),
         }
     }
 }
@@ -51,60 +57,124 @@ pub struct GameSettings {
     pub crowd_density: String,
     pub traffic_density: String,
     pub motion_blur: String,
+    pub gamma: String,
+    pub sync_interval: String,
+    pub first_person: String,
+    pub exposure: String,
+    pub hud_placement: String,
+    pub hud_scale: String,
     pub language: String,
 }
 
 impl Default for GameSettings {
     fn default() -> Self {
-        Self::gtx_6gb_preset()
+        Self::balanced_preset()
     }
 }
 
 impl GameSettings {
-    pub fn gtx_6gb_preset() -> Self {
+    pub fn max_fps_preset() -> Self {
         Self {
-            resolution: "1920x1080".to_string(),
-            frame_rate: "unlimited".to_string(),
-            upscaler: "fsr".to_string(),
-            upscaler_mode: "balanced".to_string(),
-            upscaler_sharpening: "0.2".to_string(),
-            frame_generation: "2x".to_string(),
-            frame_generator: "fsr".to_string(),
-            reflex: "off".to_string(),
-            texture_detail: "1 level down".to_string(),
-            nvapi_cvv: "default".to_string(),
-            draw_distance: "40%".to_string(),
-            crowd_density: "25%".to_string(),
-            traffic_density: "25%".to_string(),
-            motion_blur: "off".to_string(),
-            language: "ru".to_string(),
+            resolution: "1920x1080".into(),
+            frame_rate: "unlimited".into(),
+            upscaler: "fsr".into(),
+            upscaler_mode: "performance".into(),
+            upscaler_sharpening: "0.2".into(),
+            frame_generation: "2x".into(),
+            frame_generator: "fsr".into(),
+            reflex: "off".into(),
+            texture_detail: "2 levels down".into(),
+            nvapi_cvv: "default".into(),
+            draw_distance: "30%".into(),
+            crowd_density: "10%".into(),
+            traffic_density: "10%".into(),
+            motion_blur: "off".into(),
+            gamma: "default".into(),
+            sync_interval: "default".into(),
+            first_person: "off".into(),
+            exposure: "default".into(),
+            hud_placement: "default".into(),
+            hud_scale: "default".into(),
+            language: "default".into(),
         }
     }
 
-    pub fn high_8gb_preset() -> Self {
+    pub fn performance_preset() -> Self {
         Self {
-            resolution: "1920x1080".to_string(),
-            frame_rate: "unlimited".to_string(),
-            upscaler: "fsr".to_string(),
-            upscaler_mode: "quality".to_string(),
-            upscaler_sharpening: "0.2".to_string(),
-            frame_generation: "2x".to_string(),
-            frame_generator: "fsr".to_string(),
-            reflex: "on".to_string(),
-            texture_detail: "full".to_string(),
-            nvapi_cvv: "default".to_string(),
-            draw_distance: "80%".to_string(),
-            crowd_density: "75%".to_string(),
-            traffic_density: "75%".to_string(),
-            motion_blur: "off".to_string(),
-            language: "ru".to_string(),
+            resolution: "1920x1080".into(),
+            frame_rate: "unlimited".into(),
+            upscaler: "fsr".into(),
+            upscaler_mode: "balanced".into(),
+            upscaler_sharpening: "0.2".into(),
+            frame_generation: "2x".into(),
+            frame_generator: "fsr".into(),
+            reflex: "off".into(),
+            texture_detail: "1 level down".into(),
+            nvapi_cvv: "default".into(),
+            draw_distance: "40%".into(),
+            crowd_density: "25%".into(),
+            traffic_density: "25%".into(),
+            motion_blur: "off".into(),
+            gamma: "default".into(),
+            sync_interval: "default".into(),
+            first_person: "off".into(),
+            exposure: "default".into(),
+            hud_placement: "default".into(),
+            hud_scale: "default".into(),
+            language: "default".into(),
         }
     }
 
-    pub fn native_bench_preset() -> Self {
-        let mut s = Self::gtx_6gb_preset();
-        s.frame_generation = "off".to_string();
-        s
+    pub fn balanced_preset() -> Self {
+        Self {
+            resolution: "1920x1080".into(),
+            frame_rate: "unlimited".into(),
+            upscaler: "xess".into(),
+            upscaler_mode: "balanced".into(),
+            upscaler_sharpening: "0.2".into(),
+            frame_generation: "2x".into(),
+            frame_generator: "fsr".into(),
+            reflex: "off".into(),
+            texture_detail: "1 level down".into(),
+            nvapi_cvv: "default".into(),
+            draw_distance: "50%".into(),
+            crowd_density: "40%".into(),
+            traffic_density: "40%".into(),
+            motion_blur: "off".into(),
+            gamma: "default".into(),
+            sync_interval: "default".into(),
+            first_person: "off".into(),
+            exposure: "default".into(),
+            hud_placement: "default".into(),
+            hud_scale: "default".into(),
+            language: "default".into(),
+        }
+    }
+
+    pub fn quality_preset() -> Self {
+        Self {
+            resolution: "1920x1080".into(),
+            frame_rate: "unlimited".into(),
+            upscaler: "xess".into(),
+            upscaler_mode: "quality".into(),
+            upscaler_sharpening: "0.2".into(),
+            frame_generation: "off".into(),
+            frame_generator: "fsr".into(),
+            reflex: "on".into(),
+            texture_detail: "full".into(),
+            nvapi_cvv: "default".into(),
+            draw_distance: "80%".into(),
+            crowd_density: "75%".into(),
+            traffic_density: "75%".into(),
+            motion_blur: "off".into(),
+            gamma: "default".into(),
+            sync_interval: "default".into(),
+            first_person: "off".into(),
+            exposure: "default".into(),
+            hud_placement: "default".into(),
+            hud_scale: "default".into(),
+            language: "default".into(),
+        }
     }
 
     pub fn to_kv_map(&self) -> Vec<(&'static str, &str)> {
@@ -120,10 +190,16 @@ impl GameSettings {
             ("reflex", &self.reflex),
             ("texture_detail", &self.texture_detail),
             ("nvapi_cvv", &self.nvapi_cvv),
+            ("first_person", &self.first_person),
+            ("exposure", &self.exposure),
+            ("hud_placement", &self.hud_placement),
+            ("hud_scale", &self.hud_scale),
             ("crowd_density", &self.crowd_density),
             ("traffic_density", &self.traffic_density),
             ("draw_distance", &self.draw_distance),
             ("motion_blur", &self.motion_blur),
+            ("gamma", &self.gamma),
+            ("sync_interval", &self.sync_interval),
         ]
     }
 }
@@ -197,7 +273,7 @@ pub fn save_launcher_config(root: &Path, cfg: &LauncherConfig) -> Result<(), Str
 pub fn read_game_settings(root: &Path) -> GameSettings {
     let path = settings_ini_path(root);
     let Ok(content) = fs::read_to_string(&path) else {
-        return GameSettings::gtx_6gb_preset();
+        return GameSettings::performance_preset();
     };
     let mut map = HashMap::new();
     for raw_line in content.lines() {
@@ -209,28 +285,32 @@ pub fn read_game_settings(root: &Path) -> GameSettings {
             map.insert(k.trim().to_ascii_lowercase(), v.trim().to_string());
         }
     }
-    let mut out = GameSettings::gtx_6gb_preset();
-    if let Some(v) = map.get("resolution") { out.resolution = v.clone(); }
-    if let Some(v) = map.get("frame_rate") { out.frame_rate = v.clone(); }
-    if let Some(v) = map.get("upscaler") {
-        out.upscaler = if v.eq_ignore_ascii_case("xess") { "fsr".to_string() } else { v.clone() };
-    }
-    if let Some(v) = map.get("upscaler_mode") { out.upscaler_mode = v.clone(); }
-    if let Some(v) = map.get("upscaler_sharpening") { out.upscaler_sharpening = v.clone(); }
-    if let Some(v) = map.get("frame_generation") { out.frame_generation = v.clone(); }
-    if let Some(v) = map.get("frame_generator") { out.frame_generator = v.clone(); }
-    if let Some(v) = map.get("reflex") { out.reflex = v.clone(); }
-    if let Some(v) = map.get("texture_detail") { out.texture_detail = v.clone(); }
-    if let Some(v) = map.get("nvapi_cvv") { out.nvapi_cvv = v.clone(); }
-    if let Some(v) = map.get("draw_distance") { out.draw_distance = v.clone(); }
-    if let Some(v) = map.get("crowd_density") { out.crowd_density = v.clone(); }
-    if let Some(v) = map.get("traffic_density") { out.traffic_density = v.clone(); }
-    if let Some(v) = map.get("motion_blur") { out.motion_blur = v.clone(); }
-    if let Some(v) = map.get("language") { out.language = v.clone(); }
+    let mut out = GameSettings::performance_preset();
+    let get = |k: &str| map.get(k).cloned();
+    if let Some(v) = get("resolution") { out.resolution = v; }
+    if let Some(v) = get("frame_rate") { out.frame_rate = v; }
+    if let Some(v) = get("upscaler") { out.upscaler = v; }
+    if let Some(v) = get("upscaler_mode") { out.upscaler_mode = v; }
+    if let Some(v) = get("upscaler_sharpening") { out.upscaler_sharpening = v; }
+    if let Some(v) = get("frame_generation") { out.frame_generation = v; }
+    if let Some(v) = get("frame_generator") { out.frame_generator = v; }
+    if let Some(v) = get("reflex") { out.reflex = v; }
+    if let Some(v) = get("texture_detail") { out.texture_detail = v; }
+    if let Some(v) = get("nvapi_cvv") { out.nvapi_cvv = v; }
+    if let Some(v) = get("draw_distance") { out.draw_distance = v; }
+    if let Some(v) = get("crowd_density") { out.crowd_density = v; }
+    if let Some(v) = get("traffic_density") { out.traffic_density = v; }
+    if let Some(v) = get("motion_blur") { out.motion_blur = v; }
+    if let Some(v) = get("gamma") { out.gamma = v; }
+    if let Some(v) = get("sync_interval") { out.sync_interval = v; }
+    if let Some(v) = get("first_person") { out.first_person = v; }
+    if let Some(v) = get("exposure") { out.exposure = v; }
+    if let Some(v) = get("hud_placement") { out.hud_placement = v; }
+    if let Some(v) = get("hud_scale") { out.hud_scale = v; }
+    if let Some(v) = get("language") { out.language = v; }
     out
 }
 
-/// Updates settings.ini in place, preserving comments, sections, and unknown keys.
 pub fn save_game_settings(root: &Path, settings: &GameSettings) -> Result<(), String> {
     let path = settings_ini_path(root);
     if let Some(parent) = path.parent() {

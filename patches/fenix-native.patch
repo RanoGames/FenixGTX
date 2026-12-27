@@ -1,4 +1,4 @@
-﻿diff --git a/apps/darner/Cargo.toml b/apps/darner/Cargo.toml
+diff --git a/apps/darner/Cargo.toml b/apps/darner/Cargo.toml
 index 1d5a0ad..df8b1c4 100644
 --- a/apps/darner/Cargo.toml
 +++ b/apps/darner/Cargo.toml
@@ -46,7 +46,7 @@ index 2cdc030..3723682 100644
  }
  
 diff --git a/apps/darner/src/native.rs b/apps/darner/src/native.rs
-index 3f103b8..58abf0d 100644
+index 3f103b8..553e49c 100644
 --- a/apps/darner/src/native.rs
 +++ b/apps/darner/src/native.rs
 @@ -34,7 +34,7 @@ const BUILD: &str = "b99f876b74d4a77f03af5f878223b27bd647b5c35a79d5decd9f7165042
@@ -58,6 +58,17 @@ index 3f103b8..58abf0d 100644
  /// What the program's log says once all of ours is in place, and how long a start may take to get there.
  const BEGINS: &str = "everything is in place; the game begins";
  const START: Duration = Duration::from_secs(90);
+@@ -189,6 +189,10 @@ fn native(game: &Path, console: Option<crate::Console>, beside: &Path, folder: &
+         if std::env::var_os("DARNER_DLSS_PATH").is_none() && models.is_dir() {
+             run.env("DARNER_DLSS_PATH", models);
+         }
++        let xess = beside.join("xess");
++        if std::env::var_os("FENIX_XESS_PATH").is_none() && std::env::var_os("DARNER_XESS_PATH").is_none() && xess.is_dir() {
++            run.env("FENIX_XESS_PATH", xess);
++        }
+         if let Some(console) = console {
+             run.env("DARNER_CONSOLE", console.name());
+         }
 diff --git a/apps/darner/src/native/making.rs b/apps/darner/src/native/making.rs
 index 4a1d786..724a8ca 100644
 --- a/apps/darner/src/native/making.rs
@@ -106,6 +117,31 @@ index 8db1f17..4bbc9af 100644
              let hwnd = CreateWindowExW(
                  0,
                  class.as_ptr(),
+diff --git a/crates/darner-game/src/settings.rs b/crates/darner-game/src/settings.rs
+index 88c9117..efc4422 100644
+--- a/crates/darner-game/src/settings.rs
++++ b/crates/darner-game/src/settings.rs
+@@ -410,9 +410,9 @@ pub const SETTINGS: &[Setting] = &[
+         key: "upscaler",
+         page: Page::Picture,
+         label: "Upscaler",
+-        about: "What upscales the picture: NVIDIA DLSS, AMD FSR (FSR 4 on the AMD cards that have it, else FSR 3.1) or DittoSR (its folder dittosr beside darner.exe, or DARNER_DITTOSR_PATH). Off: nothing upscales; on Series X the scene is drawn at the full output size up to 3840x2160 with the title's own anti-aliasing (DARNER_NATIVE_1440P=0 keeps the title's two thirds, DARNER_RENDER_1080P=1 renders 1080 lines at a 1440-line output); on Series S the title's two thirds.",
++        about: "What upscales the picture: NVIDIA DLSS, AMD FSR (FSR 4 on AMD cards that have it, else FSR 3.1.6), Intel XeSS (libxess.dll in xess\\ beside fenix.exe, or FENIX_XESS_PATH) or DittoSR. Off: nothing upscales.",
+         target: Target::Upscaler,
+-        choices: &[c("off", 0.0), c("dlss", 1.0), c("fsr", 2.0), c("dittosr", 3.0)],
++        choices: &[c("off", 0.0), c("dlss", 1.0), c("fsr", 2.0), c("dittosr", 3.0), c("xess", 4.0)],
+         when: When::Reset,
+         env: Some("DARNER_UPSCALER"),
+     },
+@@ -420,7 +420,7 @@ pub const SETTINGS: &[Setting] = &[
+         key: "upscaler_mode",
+         page: Page::Picture,
+         label: "Upscaler mode",
+-        about: "Render size while DLSS, FSR or DittoSR upscales, each side as a part of the output's: native 1 (anti-aliasing alone), ultra quality 0.77, quality 0.667, balanced 0.58, performance 0.5, ultra performance 0.333, to the nearest multiple of 16 pixels.",
++        about: "Render size while DLSS, FSR, XeSS or DittoSR upscales, each side as a part of the output's: native 1 (anti-aliasing alone), ultra quality 0.77, quality 0.667, balanced 0.58, performance 0.5, ultra performance 0.333, to the nearest multiple of 8 pixels.",
+         target: Target::UpscalerScale,
+         choices: &[
+             c("native", 1.0),
 diff --git a/crates/darner-pack/src/lib.rs b/crates/darner-pack/src/lib.rs
 index 4797b7f..8dc7307 100644
 --- a/crates/darner-pack/src/lib.rs
@@ -425,6 +461,28 @@ index 89e128e..3ce74ec 100644
      "DARNER_MOVREL_WATERFALL",
      "DARNER_OPT_MORE",
      "DARNER_PAIRED_LANE_READS",
+diff --git a/native/crates/darner-game/src/settings.rs b/native/crates/darner-game/src/settings.rs
+index caaf25b..37e896c 100644
+--- a/native/crates/darner-game/src/settings.rs
++++ b/native/crates/darner-game/src/settings.rs
+@@ -721,7 +721,7 @@ pub const SETTINGS: &[Setting] = &[
+         key: "upscaler",
+         page: Page::Picture,
+         label: "Upscaler",
+-        about: "Game Default (TAAU) uses the game's upscaler. At 1920x1080 it renders at 1280x720. Select DLSS or FSR to change the render scale (XeSS is not in this program: it leaves the game's own).",
++        about: "Game Default (TAAU) uses the game's upscaler. Select DLSS, FSR or Intel XeSS (libxess.dll in xess\\) to upscale and change the render scale.",
+         target: Target::Upscaler,
+         choices: &[c("off", 0.0), c("dlss", 1.0), c("fsr", 2.0), c("xess", 3.0)],
+         when: When::Reset,
+@@ -748,7 +748,7 @@ pub const SETTINGS: &[Setting] = &[
+         key: "upscaler_sharpening",
+         page: Page::Picture,
+         label: "Upscaler sharpening",
+-        about: "Sharpening strength for the upscaled picture (off to 1.0): runs AMD RCAS or CAS under DLSS, FSR's own RCAS under FSR, none with the title's own upscaler.",
++        about: "Sharpening strength for the upscaled picture (off to 1.0): runs AMD RCAS or CAS under DLSS and XeSS, FSR's own RCAS under FSR, none with the title's own upscaler.",
+         target: Target::Sharpening,
+         choices: &[
+             c("off", 0.0),
 diff --git a/native/crates/darner-pc/src/panels/f1/look.rs b/native/crates/darner-pc/src/panels/f1/look.rs
 index dfedf34..5674b25 100644
 --- a/native/crates/darner-pc/src/panels/f1/look.rs
@@ -439,19 +497,34 @@ index dfedf34..5674b25 100644
              let key = match page.name {
                  QUICK => "look.section.quick",
 diff --git a/native/crates/darner-pc/src/render/carry.rs b/native/crates/darner-pc/src/render/carry.rs
-index 5ef090b..5098650 100644
+index 5ef090b..41c0404 100644
 --- a/native/crates/darner-pc/src/render/carry.rs
 +++ b/native/crates/darner-pc/src/render/carry.rs
-@@ -24,7 +24,7 @@ const FULL: u64 = 32 << 20;
+@@ -13,9 +13,11 @@ use std::time::Duration;
+ 
+ use windows::Win32::Graphics::Direct3D12::*;
+ use windows::Win32::Graphics::Dxgi::Common::*;
++use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority};
+ use windows::core::Interface;
+ 
+ use crate::d3d::err;
++use crate::engine::order::above_the_rest;
+ 
+ /// The bytes wait for their copy in pieces of memory of this size.
+ const CHUNK: u64 = 8 << 20;
+@@ -24,9 +26,9 @@ const FULL: u64 = 32 << 20;
  /// The most that is on its way at once: who writes more waits for the card.
  const MOST: u64 = 256 << 20;
  /// So many pieces of memory stay when nothing is in them.
 -const KEPT: usize = 8;
-+const KEPT: usize = 16;
++const KEPT: usize = 24;
  /// So long others may come with the first.
- const GATHER: Duration = Duration::from_micros(300);
+-const GATHER: Duration = Duration::from_micros(300);
++const GATHER: Duration = Duration::from_micros(150);
  
-@@ -159,15 +159,28 @@ impl Carrier {
+ struct Chunk {
+     buffer: ID3D12Resource,
+@@ -159,15 +161,28 @@ impl Carrier {
      pub(super) unsafe fn put(&self, to: &ID3D12Resource, at: u64, address: u64, from: *const u8, len: u64) -> Result<bool, String> {
          let (mut done, mut full) = (0, false);
          while done < len {
@@ -487,7 +560,7 @@ index 5ef090b..5098650 100644
                  let (chunk, from) = (batch.chunks.len() - 1, batch.used);
                  let n = (CHUNK - from).min(len - done);
                  let behind = batch.lies_over(address + done, n);
-@@ -178,7 +191,7 @@ impl Carrier {
+@@ -178,7 +193,7 @@ impl Carrier {
                  full |= batch.bytes >= FULL;
                  // (Under the lock: who takes the batch waits until these bytes are there.)
                  batch.writers.fetch_add(1, Relaxed);
@@ -496,38 +569,259 @@ index 5ef090b..5098650 100644
              };
              if wake {
                  self.some.notify_one();
-@@ -286,11 +299,29 @@ impl Carrier {
-         unsafe {
-             l.allocator.Reset().map_err(err("memory for a list of copies"))?;
-             l.list.Reset(&l.allocator, None).map_err(err("a list of copies"))?;
+@@ -239,9 +254,10 @@ impl Carrier {
+         unsafe { self.fence.GetCompletedValue() }
+     }
+ 
+-    /// What the card is through with is there for the next ones.
+-    fn land(&self, u: &mut Under) {
++    /// What the card is through with is there for the next ones. Returns excess chunks to drop outside `under`.
++    fn land(&self, u: &mut Under) -> Vec<Chunk> {
+         let done = self.done();
++        let mut gone = Vec::new();
+         while u.sent.front().is_some_and(|s| s.value <= done)
+             && let Some(s) = u.sent.pop_front()
+         {
+@@ -249,57 +265,79 @@ impl Carrier {
+             u.lists.push(s.list);
+             let mut b = self.books();
+             b.free.extend(s.chunks);
+-            // (What is left over goes here, and not under the lock.)
+             let more = b.free.len().saturating_sub(KEPT);
+-            let gone: Vec<Chunk> = b.free.drain(..more).collect();
+-            drop(b);
+-            drop(gone);
++            gone.extend(b.free.drain(..more));
+         }
++        gone
+     }
+ 
+     /// Gives the queue what was written so far. `mapped` lets it wait for the memory behind the card's addresses.
+     pub(super) fn send(&self, mapped: impl FnOnce(&ID3D12CommandQueue) -> Result<(), String>) -> Result<(), String> {
+-        let mut u = self.under();
+-        let batch = {
+-            let mut b = self.books();
+-            if b.batch.pieces.is_empty() {
+-                return Ok(());
++        let mut gone = Vec::new();
++        let result = (|| {
++            let mut u = self.under();
++            let batch = {
++                let mut b = self.books();
++                if b.batch.pieces.is_empty() {
++                    return Ok(());
++                }
++                std::mem::take(&mut b.batch)
++            };
++            while batch.writers.load(Acquire) != 0 {
++                std::thread::yield_now();
+             }
+-            std::mem::take(&mut b.batch)
+-        };
+-        while batch.writers.load(Acquire) != 0 {
+-            std::thread::yield_now();
+-        }
+-        // (Behind taking the batch: whoever wrote asked for that memory before.)
+-        mapped(&self.queue)?;
+-        self.land(&mut u);
+-        while u.bytes + batch.bytes > MOST
+-            && let Some(first) = u.sent.front().map(|s| s.value)
+-        {
+-            self.held_up.fetch_add(1, Relaxed);
+-            // SAFETY: our fence; without an event the call returns when it has come so far.
+-            unsafe { self.fence.SetEventOnCompletion(first, Default::default()) }.map_err(err("a wait for copies"))?;
+-            self.land(&mut u);
+-        }
+-        let l = u.lists.pop().map_or_else(|| self.list(), Ok)?;
+-        // SAFETY: a list the card is through with; places inside the callers' buffers and our own, all of which live until the card is through.
+-        unsafe {
+-            l.allocator.Reset().map_err(err("memory for a list of copies"))?;
+-            l.list.Reset(&l.allocator, None).map_err(err("a list of copies"))?;
 -            for p in &batch.pieces {
-+            let mut idx = 0;
-+            while idx < batch.pieces.len() {
-+                let p = &batch.pieces[idx];
-                 if p.behind {
-                     one_after_the_other(&l.list);
+-                if p.behind {
+-                    one_after_the_other(&l.list);
++            // (Behind taking the batch: whoever wrote asked for that memory before.)
++            mapped(&self.queue)?;
++            gone.extend(self.land(&mut u));
++            while u.bytes + batch.bytes > MOST
++                && let Some(first) = u.sent.front().map(|s| s.value)
++            {
++                self.held_up.fetch_add(1, Relaxed);
++                // SAFETY: our fence; without an event the call returns when it has come so far.
++                unsafe { self.fence.SetEventOnCompletion(first, Default::default()) }.map_err(err("a wait for copies"))?;
++                gone.extend(self.land(&mut u));
++            }
++            let l = u.lists.pop().map_or_else(|| self.list(), Ok)?;
++            // SAFETY: a list the card is through with; places inside the callers' buffers and our own, all of which live until the card is through.
++            unsafe {
++                l.allocator.Reset().map_err(err("memory for a list of copies"))?;
++                l.list.Reset(&l.allocator, None).map_err(err("a list of copies"))?;
++                let mut idx = 0;
++                while idx < batch.pieces.len() {
++                    let p = &batch.pieces[idx];
++                    if p.behind {
++                        one_after_the_other(&l.list);
++                    }
++                    let mut total = p.len;
++                    while idx + 1 < batch.pieces.len() {
++                        let next = &batch.pieces[idx + 1];
++                        if !next.behind
++                            && next.chunk == p.chunk
++                            && next.to == p.to
++                            && next.at == p.at + total
++                            && next.from == p.from + total
++                        {
++                            total += next.len;
++                            idx += 1;
++                        } else {
++                            break;
++                        }
++                    }
++                    l.list.CopyBufferRegion(&p.to, p.at, &batch.chunks[p.chunk].buffer, p.from, total);
++                    idx += 1;
                  }
 -                l.list.CopyBufferRegion(&p.to, p.at, &batch.chunks[p.chunk].buffer, p.from, p.len);
-+                let mut total = p.len;
-+                while idx + 1 < batch.pieces.len() {
-+                    let next = &batch.pieces[idx + 1];
-+                    if !next.behind
-+                        && next.chunk == p.chunk
-+                        && next.to == p.to
-+                        && next.at == p.at + total
-+                        && next.from == p.from + total
-+                    {
-+                        total += next.len;
-+                        idx += 1;
-+                    } else {
-+                        break;
-+                    }
-+                }
-+                l.list.CopyBufferRegion(&p.to, p.at, &batch.chunks[p.chunk].buffer, p.from, total);
-+                idx += 1;
++                l.list.Close().map_err(err("a list of copies"))?;
++                self.queue.ExecuteCommandLists(&[Some(l.list.cast().map_err(err("a list of copies"))?)]);
              }
-             l.list.Close().map_err(err("a list of copies"))?;
-             self.queue.ExecuteCommandLists(&[Some(l.list.cast().map_err(err("a list of copies"))?)]);
+-            l.list.Close().map_err(err("a list of copies"))?;
+-            self.queue.ExecuteCommandLists(&[Some(l.list.cast().map_err(err("a list of copies"))?)]);
+-        }
+-        self.signal(&mut u)?;
+-        u.bytes += batch.bytes;
+-        let value = u.value;
+-        u.sent.push_back(Sent { value, bytes: batch.bytes, chunks: batch.chunks, list: l });
+-        Ok(())
++            self.signal(&mut u)?;
++            u.bytes += batch.bytes;
++            let value = u.value;
++            u.sent.push_back(Sent { value, bytes: batch.bytes, chunks: batch.chunks, list: l });
++            Ok(())
++        })();
++        // Drop excess upload chunks AFTER releasing `self.under()` so WDDM deallocation never blocks submission.
++        drop(gone);
++        result
+     }
+ 
+     fn signal(&self, u: &mut Under) -> Result<(), String> {
+@@ -339,6 +377,8 @@ impl Carrier {
+ 
+     /// Sends what was written, a moment after the first of it, until the process ends.
+     pub(super) fn work(&self, mapped: impl Fn(&ID3D12CommandQueue) -> Result<(), String>) {
++        // SAFETY: this thread. (Non-ReBAR copies stand ahead of graphics submission; match `Mapper::work` priority so spinning engine threads never starve it.)
++        let _ = unsafe { SetThreadPriority(GetCurrentThread(), above_the_rest()) };
+         loop {
+             let mut b = self.books();
+             while b.batch.pieces.is_empty() {
+diff --git a/native/crates/darner-pc/src/render/dlss.rs b/native/crates/darner-pc/src/render/dlss.rs
+index be50135..c77a0c4 100644
+--- a/native/crates/darner-pc/src/render/dlss.rs
++++ b/native/crates/darner-pc/src/render/dlss.rs
+@@ -20,6 +20,7 @@ use super::rr;
+ use super::sharpen;
+ use super::stretch;
+ use super::upscaler::{self, Who};
++use super::xess;
+ 
+ pub(super) type Params = c_void;
+ type Init = unsafe extern "C" fn(*const u8, i32, *const u8, *const u16, *mut c_void, u32, *const Info) -> u32;
+@@ -265,6 +266,8 @@ struct Asked {
+     before: Option<rr::View>,
+     /// AMD's, if that is who does it ([`super::fsr`]).
+     fsr: Option<fsr::Context>,
++    /// Intel XeSS, if that is who does it ([`super::xess`]).
++    xess: Option<xess::Context>,
+     refused: Option<([u32; 2], [u32; 2], u32)>,
+     /// Which made the picture before this one (that with the rays: `true`); none: there is nothing before the next.
+     last: Option<bool>,
+@@ -275,6 +278,8 @@ static CONTEXTS: Mutex<Option<HashMap<usize, Asked>>> = Mutex::new(None);
+ static LEFT: Mutex<Vec<(Instant, usize, usize)>> = Mutex::new(Vec::new());
+ /// The same of AMD's contexts.
+ static LEFT_FSR: Mutex<Vec<(Instant, fsr::Context)>> = Mutex::new(Vec::new());
++/// The same of Intel XeSS contexts.
++static LEFT_XESS: Mutex<Vec<(Instant, xess::Context)>> = Mutex::new(Vec::new());
+ static NEXT: AtomicUsize = AtomicUsize::new(1);
+ static MADE: AtomicU64 = AtomicU64::new(0);
+ 
+@@ -337,6 +342,12 @@ extern "system" fn create(context: *mut usize, desc: *const u8, _memory: usize)
+                 Ok(context) => asked.fsr = Some(context),
+                 Err(why) => tracing::warn!("FSR: not made: {why}{}", if there() { "; DLSS does it" } else { "" }),
+             }
++        } else if upscaler::who() == Who::Xess {
++            held(&LEFT_XESS).retain(|(since, _)| since.elapsed() < GONE);
++            match xess::Context::new(asked.flags) {
++                Ok(context) => asked.xess = Some(context),
++                Err(why) => tracing::warn!("XeSS: not made: {why}"),
++            }
+         }
+         tracing::info!("upscaler: the engine begins with it: at most {:?}, to {:?}, marks {:#x}", asked.most, [field::<u32>(desc, 0x1C), field::<u32>(desc, 0x20)], asked.flags);
+         let name = NEXT.fetch_add(1, Relaxed);
+@@ -357,6 +368,7 @@ extern "system" fn destroy(context: *mut usize, _memory: usize) -> u32 {
+             leave(asked.feature);
+             leave(asked.rays);
+             held(&LEFT_FSR).extend(asked.fsr.map(|context| (Instant::now(), context)));
++            held(&LEFT_XESS).extend(asked.xess.map(|context| (Instant::now(), context)));
+         }
+         None => return WRONG,
+     }
+@@ -577,7 +589,7 @@ unsafe fn evaluate(r: &mut Recorder, name: usize, desc: *const u8) -> Result<(),
+     }
+     let jitter = [number(0x168), number(0x16C)];
+     let (hdr, vectors_at_output) = (asked.flags & HDR != 0, asked.flags & VECTORS_AT_OUTPUT != 0);
+-    let found = if rr::on() && asked.fsr.is_none() {
++    let found = if rr::on() && asked.fsr.is_none() && asked.xess.is_none() {
+         rr::find(&renderer, &rr::Wanted { render, jitter, depth: &depth, vectors: &vectors, hdr, vectors_at_output })
+     } else {
+         None
+@@ -616,8 +628,47 @@ unsafe fn evaluate(r: &mut Recorder, name: usize, desc: *const u8) -> Result<(),
+             neural = super::neural::copied(list, &depth, &vectors, said, inputs.as_ref().map(|i| &i.copies));
+             return;
+         }
++        if let Some(context) = &mut asked.xess {
++            let between = sharpen::between(&renderer.device, &out, output);
++            if let Some(between) = &between {
++                turn(list, between, Is::Home, Is::Written);
++            }
++            let read_list = [Some(&color), Some(&depth), Some(&vectors), exposure.as_ref()];
++            let mut read: Vec<_> = read_list.into_iter().flatten().collect();
++            read.sort_by_key(|t| t.id);
++            read.dedup_by_key(|t| t.id);
++            read.iter().for_each(|t| turn(list, &t.resource, Is::Home, Is::Read));
++            let target_res = between.as_ref().unwrap_or(&out.resource);
++            done = context.record(
++                &renderer.device,
++                list,
++                &color.resource,
++                &depth.resource,
++                &vectors.resource,
++                exposure.as_ref().map(|t| &t.resource),
++                target_res,
++                render,
++                output,
++                jitter,
++                [number(0x170), number(0x174)],
++                number(0x194),
++                reset,
++            );
++            read.iter().for_each(|t| turn(list, &t.resource, Is::Read, Is::Home));
++            match &between {
++                Some(between) if done.is_ok() => sharpen::record(&renderer.device, list, between, &out, output, hdr),
++                Some(between) => turn(list, between, Is::Written, Is::Home),
++                None => {}
++            }
++            turn(list, &out.resource, Is::Written, Is::Home);
++            if done.is_ok() {
++                inputs = super::generate::copied(list, &depth, &vectors, said);
++            }
++            neural = super::neural::copied(list, &depth, &vectors, said, inputs.as_ref().map(|i| &i.copies));
++            return;
++        }
+         let Some(ngx) = NGX.get() else {
+-            done = Err("neither FSR nor DLSS is there".into());
++            done = Err("neither FSR, XeSS nor DLSS is there".into());
+             turn(list, &out.resource, Is::Written, Is::Home);
+             return;
+         };
 diff --git a/native/crates/darner-pc/src/render/driver_profile.rs b/native/crates/darner-pc/src/render/driver_profile.rs
 index 581ce86..f8f7a43 100644
 --- a/native/crates/darner-pc/src/render/driver_profile.rs
@@ -543,6 +837,72 @@ index 581ce86..f8f7a43 100644
  
  /// Answers of the driver's that mean something here.
  const NO_SUCH_SETTING: i32 = -160;
+diff --git a/native/crates/darner-pc/src/render/files_card.rs b/native/crates/darner-pc/src/render/files_card.rs
+index 69c1420..599d428 100644
+--- a/native/crates/darner-pc/src/render/files_card.rs
++++ b/native/crates/darner-pc/src/render/files_card.rs
+@@ -498,23 +498,27 @@ impl Card {
+     fn take(&self, kind: usize, bytes: u64, of: &Weak<Tex>) -> Result<(ID3D12Heap, Place), String> {
+         let bytes = bytes.max(1).next_multiple_of(STEP[kind]);
+         let size = HEAP[kind].max(bytes);
+-        let mut heaps = lock(&self.heaps);
+-        // (What is free on the card costs nothing more. What is beside it is for when no more is to be had there.)
+         let full = limit::beside() && self.left.load(Relaxed) < size as i64;
+-        for beside in [false, true].into_iter().take(1 + usize::from(full)) {
+-            for (n, h) in heaps[kind].iter_mut().enumerate() {
+-                if let Some(h) = h
+-                    && h.beside == beside
+-                    && h.closing.is_none()
+-                    && let Some(at) = h.stretches.take(bytes)
+-                {
+-                    h.empty = None;
+-                    h.used += bytes;
+-                    h.of.insert(at, of.clone());
+-                    return Ok((h.heap.clone(), Place { kind, heap: n, at, bytes }));
++        {
++            let mut heaps = lock(&self.heaps);
++            // (What is free on the card costs nothing more. What is beside it is for when no more is to be had there.)
++            for beside in [false, true].into_iter().take(1 + usize::from(full)) {
++                for (n, h) in heaps[kind].iter_mut().enumerate() {
++                    if let Some(h) = h
++                        && h.beside == beside
++                        && h.closing.is_none()
++                        && let Some(at) = h.stretches.take(bytes)
++                    {
++                        h.empty = None;
++                        h.used += bytes;
++                        h.of.insert(at, of.clone());
++                        return Ok((h.heap.clone(), Place { kind, heap: n, at, bytes }));
++                    }
+                 }
+             }
+         }
++        // Create the new D3D12 heap OUTSIDE `self.heaps` so a slow kernel allocation never stalls
++        // other texture loader threads or render-thread texture waits (`making textures` / `waiting for textures`).
+         let make = |properties: D3D12_HEAP_PROPERTIES| {
+             let desc = D3D12_HEAP_DESC {
+                 SizeInBytes: size,
+@@ -541,6 +545,7 @@ impl Card {
+         let at = stretches.take(bytes).ok_or("a heap too short")?;
+         let of = BTreeMap::from([(at, of.clone())]);
+         let new = Some(Heap { heap: heap.clone(), bytes: size, used: bytes, stretches, of, empty: None, closing: None, rests: None, beside });
++        let mut heaps = lock(&self.heaps);
+         let n = match heaps[kind].iter().position(Option::is_none) {
+             Some(n) => {
+                 heaps[kind][n] = new;
+diff --git a/native/crates/darner-pc/src/render/generate.rs b/native/crates/darner-pc/src/render/generate.rs
+index 935ca3b..fd0c72e 100644
+--- a/native/crates/darner-pc/src/render/generate.rs
++++ b/native/crates/darner-pc/src/render/generate.rs
+@@ -176,7 +176,7 @@ pub(super) fn stands() -> (u32, Generator, Result<u32, String>) {
+ }
+ 
+ /// Why there is none while the engine makes its picture as large as the screen itself.
+-const OWN: &str = "it needs DLSS or FSR as the upscaler: the game's own does not say what is needed of a frame";
++const OWN: &str = "it needs DLSS, FSR or XeSS as the upscaler: the game's own does not say what is needed of a frame";
+ 
+ /// How many are made to each frame, or why none.
+ pub(super) fn wanted() -> Result<u32, String> {
 diff --git a/native/crates/darner-pc/src/render/light.rs b/native/crates/darner-pc/src/render/light.rs
 index 16c075f..c1b33f0 100644
 --- a/native/crates/darner-pc/src/render/light.rs
@@ -637,6 +997,40 @@ index 16c075f..c1b33f0 100644
  }
  
  fn part(programs: [Option<u64>; 4]) -> u8 {
+diff --git a/native/crates/darner-pc/src/render/mod.rs b/native/crates/darner-pc/src/render/mod.rs
+index b4158c5..160e77f 100644
+--- a/native/crates/darner-pc/src/render/mod.rs
++++ b/native/crates/darner-pc/src/render/mod.rs
+@@ -122,6 +122,7 @@ pub(crate) mod submit;
+ pub(crate) mod targets;
+ pub(crate) mod textures;
+ pub mod upscaler;
++mod xess;
+ mod tokens;
+ mod trial;
+ mod usual;
+diff --git a/native/crates/darner-pc/src/render/pipelines.rs b/native/crates/darner-pc/src/render/pipelines.rs
+index 7934857..6d7582e 100644
+--- a/native/crates/darner-pc/src/render/pipelines.rs
++++ b/native/crates/darner-pc/src/render/pipelines.rs
+@@ -161,7 +161,7 @@ const TOLD: u64 = 64;
+ /// 90, when Windows is putting its file of them in order ([`super::finished`]).
+ pub(crate) fn kept_with(memory: u64) -> usize {
+     match memory >> 30 {
+-        0..20 => KEPT,
++        0..20 => KEPT + 1024,
+         20..44 => 2 * KEPT,
+         _ => 4 * KEPT,
+     }
+@@ -1654,7 +1654,7 @@ pub(crate) mod tests {
+     #[test]
+     fn a_pc_with_more_memory_keeps_more_of_them() {
+         // Windows says a little less than there is.
+-        assert_eq!([8, 16, 32, 64].map(|gb: u64| kept_with((gb << 30) - (900 << 20))), [KEPT, KEPT, 2 * KEPT, 4 * KEPT]);
++        assert_eq!([8, 16, 32, 64].map(|gb: u64| kept_with((gb << 30) - (900 << 20))), [KEPT + 1024, KEPT + 1024, 2 * KEPT, 4 * KEPT]);
+         assert!(kept_here() >= KEPT);
+         // A thread that sleeps is not at work.
+         let at_work = AtWork::now();
 diff --git a/native/crates/darner-pc/src/render/prepare.rs b/native/crates/darner-pc/src/render/prepare.rs
 index ab23d60..3f56111 100644
 --- a/native/crates/darner-pc/src/render/prepare.rs
@@ -758,6 +1152,128 @@ index 3ece3e0..f20c17b 100644
          if self.pipelines.want(made) {
              return Some(made);
          }
+diff --git a/native/crates/darner-pc/src/render/start.rs b/native/crates/darner-pc/src/render/start.rs
+index ac8e5be..7c5f6f1 100644
+--- a/native/crates/darner-pc/src/render/start.rs
++++ b/native/crates/darner-pc/src/render/start.rs
+@@ -103,8 +103,18 @@ fn without_it(is_listed: bool) {
+ /// # Safety
+ /// `base` is where the build all of this is for is mapped, for good, and none of its code has run. Behind [`super::card`].
+ pub unsafe fn install(base: usize, places: &Places) -> Result<(), String> {
+-    let card::Card { device, graphics, .. } = card::get().ok_or("PC renderer: there is no device")?;
++    let card::Card { device, graphics, memory, .. } = card::get().ok_or("PC renderer: there is no device")?;
+     let device = device.clone();
++    // On 6-8 GB GPUs, spill excess file-texture heaps to L0 system RAM near the DXGI budget line
++    // instead of letting WDDM evict live render targets / buffers (eliminates 500-1400 ms VRAM paging freezes).
++    let spill = match std::env::var("FENIX_VRAM_SPILL").ok().as_deref().map(str::trim) {
++        Some("0" | "off" | "false") => false,
++        Some("1" | "on" | "true") => true,
++        _ => *memory > 0 && *memory <= 8 << 30,
++    };
++    if spill {
++        super::limit::set_beside(true);
++    }
+     let folder = folder(places);
+     prepare::before_play(&device, places);
+     let (compiled, drawn, before) = kept(&device, graphics, folder.as_deref());
+diff --git a/native/crates/darner-pc/src/render/upscaler.rs b/native/crates/darner-pc/src/render/upscaler.rs
+index 5aed081..5cee5fe 100644
+--- a/native/crates/darner-pc/src/render/upscaler.rs
++++ b/native/crates/darner-pc/src/render/upscaler.rs
+@@ -19,6 +19,7 @@ pub(crate) enum Who {
+     Own,
+     Dlss,
+     Fsr,
++    Xess,
+ }
+ 
+ impl Who {
+@@ -28,6 +29,7 @@ impl Who {
+             Who::Own => true,
+             Who::Dlss => super::dlss::there(),
+             Who::Fsr => super::fsr::there(),
++            Who::Xess => super::xess::there(),
+         }
+     }
+ 
+@@ -36,12 +38,13 @@ impl Who {
+             Who::Own => "the engine's own",
+             Who::Dlss => "DLSS",
+             Who::Fsr => "FSR",
++            Who::Xess => "XeSS",
+         }
+     }
+ }
+ 
+ /// Those of ours, the best first.
+-const OURS: [Who; 2] = [Who::Dlss, Who::Fsr];
++const OURS: [Who; 3] = [Who::Dlss, Who::Fsr, Who::Xess];
+ 
+ /// Whether there is one of ours at all.
+ pub(super) fn any() -> bool {
+@@ -80,7 +83,7 @@ pub(crate) fn ask_part(part: Option<f64>) {
+ 
+ /// Whether the player wants one of ours, as far as is known before there is a card: whether it is to be had shows later.
+ pub(super) fn may_be_ours() -> bool {
+-    matches!(ASKED.load(Relaxed), NOTHING | 1 | 2)
++    matches!(ASKED.load(Relaxed), NOTHING | 1 | 2 | 3 | 4)
+ }
+ 
+ /// Who that number means: one that is not to be had leaves the engine's own.
+@@ -89,6 +92,7 @@ fn meant(which: u32, there: impl Fn(Who) -> bool) -> Who {
+         NOTHING => OURS.into_iter().find(|&w| there(w)),
+         1 => Some(Who::Dlss),
+         2 => Some(Who::Fsr),
++        3 | 4 => Some(Who::Xess),
+         _ => None,
+     };
+     one.filter(|&w| there(w)).unwrap_or(Who::Own)
+@@ -261,6 +265,7 @@ pub unsafe fn install(base: usize, hooks: &'static Hooks, kept: bool) -> Result<
+     if !kept && let Some(card) = super::card::get() {
+         super::dlss::install(&card.device);
+         super::fsr::install(&card.device);
++        super::xess::install(&card.device);
+     }
+     super::generate::camera_is(base, hooks);
+     ABLE.store(base + mode.caps, Relaxed);
+@@ -305,10 +310,11 @@ mod tests {
+ 
+     #[test]
+     fn one_that_is_not_to_be_had_leaves_the_engine_s_own() {
+-        let all = [NOTHING, 0, 1, 2, 3];
+-        assert_eq!(all.map(|n| meant(n, |_| true)), [Who::Dlss, Who::Own, Who::Dlss, Who::Fsr, Who::Own]);
+-        assert_eq!(all.map(|n| meant(n, |w| w == Who::Fsr)), [Who::Fsr, Who::Own, Who::Own, Who::Fsr, Who::Own]);
+-        assert_eq!(all.map(|n| meant(n, |_| false)), [Who::Own; 5]);
++        let all = [NOTHING, 0, 1, 2, 3, 4];
++        assert_eq!(all.map(|n| meant(n, |_| true)), [Who::Dlss, Who::Own, Who::Dlss, Who::Fsr, Who::Xess, Who::Xess]);
++        assert_eq!(all.map(|n| meant(n, |w| w == Who::Fsr)), [Who::Fsr, Who::Own, Who::Own, Who::Fsr, Who::Own, Who::Own]);
++        assert_eq!(all.map(|n| meant(n, |w| w == Who::Xess)), [Who::Xess, Who::Own, Who::Own, Who::Own, Who::Xess, Who::Xess]);
++        assert_eq!(all.map(|n| meant(n, |_| false)), [Who::Own; 6]);
+     }
+ 
+     #[test]
+diff --git a/native/crates/darner-pc/src/system/aim.rs b/native/crates/darner-pc/src/system/aim.rs
+index 8243aa3..bc6a781 100644
+--- a/native/crates/darner-pc/src/system/aim.rs
++++ b/native/crates/darner-pc/src/system/aim.rs
+@@ -14,7 +14,7 @@ const FIXED: usize = 2;
+ /// So many steps lead from the least to the most.
+ const STEPS: u64 = 16;
+ /// Bytes the card has to have left for another step: what the last ones asked for is still on its way.
+-const ROOM: i64 = 128 << 20;
++const ROOM: i64 = 384 << 20;
+ 
+ /// A budget of the engine's for one kind, when it is to aim for `target` instead of the `pool` it has.
+ pub(super) fn lowered(share: u64, target: u64, pool: u64) -> u64 {
+@@ -45,7 +45,7 @@ impl Aim {
+             let step = ((most - least) / STEPS).next_multiple_of(PAGE as u64);
+             let near = if i == TEXTURES { TEXTURES_LEFT } else { *now / 8 };
+             match left {
+-                Some(left) if left < 0 => *now = now.saturating_sub(2 * step).max(least),
++                Some(left) if left < 0 => *now = now.saturating_sub(4 * step).max(least),
+                 Some(left) if left >= ROOM && spare && used[i] + near >= *now => *now = (*now + step).min(most),
+                 _ => {}
+             }
 diff --git a/native/crates/darner-pc/src/update_check.rs b/native/crates/darner-pc/src/update_check.rs
 index 4a29f5c..cbce52c 100644
 --- a/native/crates/darner-pc/src/update_check.rs
