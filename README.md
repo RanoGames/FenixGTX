@@ -2,52 +2,64 @@
   <img src="assets/fenix-logo.png" alt="Fenix GTX Logo" width="140" />
 </p>
 
-<h1 align="center">🔥 Fenix GTX Native & Launcher (v1.1.0)</h1>
+<h1 align="center">🔥 Fenix GTX Native & Launcher (v1.2.0)</h1>
 
 <p align="center">
-  <strong>Оптимизированный нативный PC-рендер (Intel XeSS 3.0.2 + AMD FSR 3.1.6 + защита от фризов VRAM/шейдеров) и автообновляемый лаунчер для GTA VI на видеокартах 6 ГБ VRAM / без DXR 1.1 (GTX 1660 / 1660 SUPER / 1660 Ti / GTX 10xx и выше) — без ухудшения графики.</strong><br/>
-  <em>Optimized Native PC renderer (native Intel XeSS 3.0.2 + AMD FSR 3.1.6 + VRAM/shader anti-freeze stack) & self-updating desktop launcher for GTA VI on 6 GB VRAM / non-DXR 1.1 GPUs — with zero visual degradation.</em>
+  <a href="https://t.me/fenixgtx"><img src="https://img.shields.io/badge/Telegram-@fenixgtx-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram @fenixgtx" /></a>
+  <a href="https://github.com/Sagzhan6213/FenixGTX/releases/latest"><img src="https://img.shields.io/github/v/release/Sagzhan6213/FenixGTX?style=for-the-badge&color=ff5c1a" alt="Latest Release" /></a>
+  <img src="https://img.shields.io/badge/License-GPL--3.0--or--later-green?style=for-the-badge" alt="GPL-3.0" />
+</p>
+
+<p align="center">
+  <strong>Оптимизированный нативный PC-рендер (Intel XeSS-SR 3.0.2 + Intel XeSS-FG 1.3.1 + XeLL 1.3.2 + AMD FSR 3.1.6 + обязательная предкомпиляция шейдеров) и автообновляемый лаунчер для GTA VI на видеокартах 6 ГБ VRAM / без DXR 1.1 (GTX 1660 / 1660 SUPER / 1660 Ti / GTX 10xx и выше) — без ухудшения графики.</strong><br/>
+  <em>Optimized Native PC renderer (native Intel XeSS-SR 3.0.2 + Intel XeSS-FG 1.3.1 + XeLL 1.3.2 + AMD FSR 3.1.6 + mandatory 100% pre-play shader compilation) & self-updating desktop launcher for GTA VI on 6 GB VRAM / non-DXR 1.1 GPUs — with zero visual degradation.</em>
+</p>
+
+<p align="center">
+  📢 <strong>Новости, тесты и обновления в Telegram:</strong> <a href="https://t.me/fenixgtx">https://t.me/fenixgtx</a>
 </p>
 
 ---
 
 ## 📊 Бенчмарки Vice City (`DARNER_SCENE`, GTX 1660 SUPER 6 ГБ + i5-10600KF, 1080p, Balanced `1112×624`, Series S)
 
-| Конфигурация / Сцена | Нативный FPS | 1% Low (p99) | VRAM (из ~5.0–5.2 ГБ) | Макс. кадр / фризы |
+| Конфигурация / Сцена | Базовый / Итоговый FPS | 1% Low (p99) | VRAM (из ~5.0 ГБ) | Стабильность / артефакты |
 |---|---:|---:|---:|---|
 | Stock Classic Darner | 22.6 – 23.7 FPS | ~11 – 15 FPS | 5 043 МБ | Упор в VRAM, мерцания/пятна |
 | Тестер до v1.1.0 (GTX 1660 SUPER, переполнение VRAM) | 8.3 – 18.0 FPS | < 10 FPS | 5 362 / 5 096 МБ | Фризы **800–1 414 мс** (`making textures 534 мс`) |
-| **v1.1.0 — Spot 1: Intel XeSS 3.0.2 Balanced (FG OFF)** | **41.6 FPS** | **30.0 FPS** *(33.4 мс)* | **3 234 МБ** | **35.7 мс** макс., **0 артефактов** |
-| **v1.1.0 — Spot 1 (тяжёлый ракурс A/B): Intel XeSS 3.0.2** | **32.5 FPS** | **28.6–29.4 FPS** *(34.0–35.0 мс)* | **3 417 МБ** | **35.2–39.5 мс** макс., чище FSR на сетках |
-| **v1.1.0 — Spot 1 (A/B): AMD FSR 3.1.6 Balanced (FG OFF)** | **34.9 – 36.6 FPS** | **22.5–29.2 FPS** *(34.3–44.4 мс)* | **3 314–3 579 МБ** | **35.6–66.5 мс** макс. |
-| **v1.1.0 — Spot 1: Intel XeSS 3.0.2 + FSR 3.1.6 FG 2x** | **58 – 67 FPS** *(база 29.1–31.3)* | **15.0–16.3 мс шаг** | **3 686–4 057 МБ** | **0% рваных/сдвоенных кадров** |
-| **v1.1.0 — Spot 2 (центр, трафик): Intel XeSS 3.0.2 (FG OFF)** | **33.8 FPS** | **27.0 FPS** *(37.1 мс)* | **3 986 МБ** | Запас >1 ГБ VRAM, 0 артефактов |
-| **v1.1.0 — Spot 3 (проспект, LOD): Intel XeSS 3.0.2 (FG OFF)** | **31.0 – 33.7 FPS** | **29.4 FPS** *(34.0 мс)* | **4 010 МБ** | Запас ~1 ГБ VRAM, 0 артефактов |
+| **v1.1.0 — Spot 1: Intel XeSS-SR 3.0.2 Balanced (FG OFF)** | **41.6 FPS** | **30.0 FPS** *(33.4 мс)* | **3 234 МБ** | **35.7 мс** макс., **0 артефактов** |
+| **v1.2.0 — Spot 1: Intel XeSS-SR + XeSS-FG 1.3.1 (2×) + XeLL 1.3.2** | **54 – 64 FPS** *(база 27.3–31.2)* | **38.9–46.1 мс** | **3 971–4 117 МБ** | **0 ошибок XeLL, 0 «Создание шейдеров», 0 артефактов** |
+| **v1.2.0 — Spot 1 (A/B): Intel XeSS-SR + AMD FSR 3.1.6 FG (2×)** | **56 FPS** *(база 28.1)* | **38.9–44.3 мс** | **3 962–3 994 МБ** | Живое переключение `XeSS-FG ↔ FSR FG` без перезапуска |
+| **v1.2.0 — Spot 2 (тяжёлый центр): XeSS-SR + XeSS-FG (2×) + XeLL** | **48 – 52 FPS** *(база 24.5)* | **47.7–55.3 мс** | **4 235–4 240 МБ** | **0 новых шейдеров в игре (`0 written`), 0 артефактов** |
+| **v1.1.0 — Spot 2/3 (FG OFF): Intel XeSS-SR 3.0.2 Balanced** | **31.0 – 33.8 FPS** | **27.0–29.4 FPS** *(34–37 мс)* | **3 986–4 010 МБ** | Запас ~1 ГБ VRAM, 0 артефактов |
 
-> **Замеры статтеров после 4 анти-фриз фиксов v1.1.0:**
-> - `asleep until the card was so far` (WDDM paging): **800–1 414 мс → 2.5–5.9 мс**
-> - `making textures`: **48–534 мс → 0.9–3.0 мс**
-> - `handing lists over` (без ReBAR): **25–75 мс → 0.3–1.0 мс**
+> **Замеры статтеров и шейдеров (v1.2.0):**
+> - **Ошибки XeLL:** `0` (`frame_id` строго монотонный)
+> - **Всплывающие окна «Создание шейдеров» в игре:** `0` (`0 written` за всю сессию Vice City!)
+> - **`asleep until the card was so far` (WDDM paging):** `800–1 414 мс → 2.5–5.9 мс`
+> - **`making textures`:** `48–534 мс → 0.9–3.0 мс`
 
 ---
 
-## ✨ Возможности v1.1.0
+## ✨ Возможности v1.2.0
 
-### `fenix.exe` (Native Wave 1 + Wave 2 + XeSS 3.0.2 + Anti-Freeze)
-- **Нативный Intel XeSS 3.0.2 SDK без артефактов (`upscaler = xess`)**:
-  - Динамическая загрузка официальной `xess\libxess.dll` (XeSS SDK 3.0.2, runtime `2.0.2`) без сторонних инжекторов (OptiScaler больше не нужен и может конфликтовать — удаляйте `dxgi.dll`!).
-  - Изолированный командный список (`aside`), строгие барьеры `SHADER_RESOURCE` / `UNORDERED_ACCESS`, автовыбор пресета через `xessGetOptimalInputResolution`, корректная обратная экспозиция `1.0 / pre_exposure` через `xessSetExposureMultiplier`, связка с **RCAS/CAS** резкостью и **FSR 3.1.6 FG 2x**.
-- **Анти-фриз стек для 6 ГБ видеокарт и ПК без Resizable BAR**:
-  - **Авто-сброс текстурных куч в системную ОЗУ (`set_beside(true)`) на GPU ≤ 8 ГБ VRAM** (`FENIX_VRAM_SPILL=0|1`) + ускоренный откат стриминга в `aim.rs` (`ROOM = 384 MiB`, `4×` скорость снижения) — исключает WDDM-фризы по 1+ секунде.
-  - **Неблокирующий `CreateHeap` вне мьютекса** в `files_card.rs` — устраняет замирания `making textures 534 мс` и `waiting for textures`.
-  - **Ускоренная шина копирования `carry.rs`** для карт без ReBAR: повышенный приоритет потока `Carrier`, пул чанков увеличен до `24` (192 МиБ), сборка батчей `150 мкс`, освобождение буферов вне мьютекса.
-  - **Расширенный кэш пайплайнов** (`5 120` для 16 ГБ ОЗУ) + встроенный `usual.bin` (**3 190** реальных пайплайнов Vice City) и `drawn.bin` (**3 336** пайплайнов в `fenix-core.zip`) — город прогревается первым на старте.
-- **Пропуск 1 013 мёртвых RT-шейдеров на GPU без DXR 1.1** (`FENIX_RT_HITS_KEEP=1` для отката) + **4-lane mesh shader weaving** (`yotikz`) + **ускоренная гистограмма** (`recompdev/tequila`).
+### `fenix.exe` (Native Intel XeSS-SR 3.0.2 + XeSS-FG 1.3.1 + XeLL 1.3.2 + Mandatory Precompile)
+- **Нативный генератор кадров Intel XeSS-FG 1.3.1 (`libxess_fg.dll`) + XeLL 1.3.2 (`libxell.dll`) без артефактов (`frame_generator = xess`)**:
+  - Работает на **любых GPU с Shader Model 6.4+**, включая **GTX 1660 / 1660 SUPER / 1660 Ti** (2× AI-генерация кадров + снижение задержки ввода XeLL).
+  - Живое переключение `XeSS-FG ↔ FSR 3.1 FG ↔ Off` прямо во время игры без перезапуска.
+  - Чистая композиция HUD (`XEFG_SWAPCHAIN_UI_MODE_AUTO + ENABLED`, синхронный `RV_ONLY_NOW` copy на командном списке Present) — радар, текст и F9-оверлей остаются идеально чёткими без смазывания и артефактов.
+  - Строгий порядок завершения SDK + автоматическая пауза NVIDIA Reflex при активном XeLL и монотонный `frame_id` (`0` ошибок XeLL).
+- **Обязательная 100% предкомпиляция шейдеров ДО входа в игру (0 фризов «Создание шейдеров»)**:
+  - Убрана кнопка «Играть сейчас» и пропуски по Enter/Space в обоих окнах предкомпиляции (`preload_ui` и `waiting`) — игра запускается автоматически только после 100% готовности шейдеров (при закрытии окна прогресс сохраняется).
+  - Исправлен критический баг Windows `D3DSCache` с регистром пути (`d:\...` против `D:\...`), из-за которого кэш шейдеров на 1.15 ГБ не подхватывался и в игре вылезало «Создание шейдеров» — пути в лаунчере и `fenix.exe` принудительно канонизируются.
+  - Обнулён допуск `LITTLE` и включён `created.bin` в проверку готовности — любые новые пайплайны докомпилируются за пару секунд до входа в игру.
+- **Нативный Intel XeSS-SR 3.0.2 (`upscaler = xess`)** + **анти-фриз стек для 6 ГБ VRAM и ПК без Resizable BAR** (`set_beside(true)`, неблокирующий `CreateHeap`, ускоренный `Carrier`, пропуск 1 013 мёртвых RT-шейдеров без DXR 1.1, встроенный `usual.bin` + `drawn.bin`).
 
-### `fenix-launcher.exe` v1.1.0 (Tauri 2 + WebView2, RU / EN)
-- **Новый матовый тёмный интерфейс 1-в-1**: скошенные вкладки `SETTINGS / SAVES / MODS / SYSTEM`, 5 пресетов (`Max FPS`, `Performance`, `Balanced`, `Quality`, `Custom`), живая шкала **VRAM**, контекстные подсказки и нижняя панель `▶ PLAY`.
-- **Менеджер рантаймов с проверкой SHA-256**: официальный **Intel XeSS 3.0.2 SDK** (`XeSS_SDK_3.0.2.zip`), **AMD FSR 3.1.6**, **DirectX 12 Agility SDK 1.620.2**, **SDL3 3.4.20** и опциональный **NVIDIA DLSS / Streamline**.
-- **Автообновление с GitHub Releases** (`fenix-core.zip` и `fenix-launcher.exe`), переключение каналов **Stable / Beta**, авто-бэкап, UAC-кнопка **NVIDIA Driver Profile (2048 MiB)**, `clear-shaders` и `zip-logs`.
+### `fenix-launcher.exe` v1.2.0 (Tauri 2 + WebView2, RU / EN)
+- **Выбор генератора кадров `XeSS-FG` (Intel XeSS-FG 1.3 + XeLL)** в пресете `Balanced` и настройках графики, автоматическая проверка всех 3 DLL (`libxess.dll`, `libxess_fg.dll`, `libxell.dll`).
+- **Кнопка Telegram-канала [`@fenixgtx`](https://t.me/fenixgtx)** в верхней панели и разделе «Помощь».
+- **Обязательная предкомпиляция без кнопки обхода** + канонизация пути запуска (защита кэша `D3DSCache`).
+- **Менеджер рантаймов с проверкой SHA-256** (Intel XeSS 3.0.2 SDK, AMD FSR 3.1.6, D3D12 1.620.2, SDL3 3.4.20, DLSS) и автообновление с GitHub Releases.
 
 ---
 
@@ -55,12 +67,12 @@
 
 1. Скачай **`fenix-launcher.exe`** из [последнего релиза](https://github.com/Sagzhan6213/FenixGTX/releases/latest) и положи в чистую папку на SSD без кириллицы (например, `D:\Games\GTAVI\FenixGTX\`).  
    *(Если в папке раньше лежал OptiScaler `dxgi.dll` — удали его, иначе он перехватывает DXGI и вызывает фризы/артефакты!)*
-2. Запусти **`fenix-launcher.exe`**.
-3. На вкладке **SYSTEM / СИСТЕМА** нажми **«Установить всё»** — лаунчер скачает `fenix-core.zip` (`fenix.exe` + `drawn.bin`), **Intel XeSS 3.0.2**, **AMD FSR 3.1.6**, **D3D12 1.620.2** и **SDL3** с проверкой SHA-256.
+2. Запусти **`fenix-launcher.exe`** (подписывайся на [**Telegram @fenixgtx**](https://t.me/fenixgtx) за новостями и сборками!).
+3. На вкладке **СИСТЕМА / SYSTEM** нажми **«Установить всё»** — лаунчер скачает `fenix-core.zip` (`fenix.exe` + `drawn.bin`), **Intel XeSS 3.0.2** (`libxess.dll`, `libxess_fg.dll`, `libxell.dll`), **AMD FSR 3.1.6**, **D3D12 1.620.2** и **SDL3** с проверкой SHA-256.
 4. Укажи путь к `game_scarlett_master.exe`.
-5. **Обязательно для NVIDIA:** нажми один раз **«NVIDIA Driver Profile (2048 MiB)»** (с запросом UAC) — это увеличит кэш шейдеров драйвера с 256 МиБ до 2048 МиБ и уберёт фоновую перекомпиляцию драйвером!
-6. На вкладке **SETTINGS / НАСТРОЙКИ** выбери **Upscaling → Intel XeSS** (или **FSR 3.1**), режим **Balanced** и при желании **Frame generation → 2× (FSR 3.1)** — и жми **`▶ PLAY`**!
-7. При первом запуске в окне **Preparing graphics programs** дождись хотя бы **5–10%** (~2–4 мин — первыми компилируются все 3 336 пайплайнов Vice City из `drawn.bin`) или 100% один раз.
+5. **Обязательно для NVIDIA:** нажми один раз **«NVIDIA Driver Profile (2048 MiB)»** (с запросом UAC) — это увеличит кэш шейдеров драйвера с 256 МиБ до 2048 МиБ и уберёт фоновую перекомпиляцию!
+6. На вкладке **НАСТРОЙКИ / SETTINGS** выбери пресет **Balanced** (**Intel XeSS Balanced + XeSS-FG 2× + XeLL**) или настрой вручную — и жми **`▶ PLAY`**!
+7. При первом запуске дождись **100%** в окне подготовки шейдеров — игра запустится автоматически, а во время игры не будет ни одного фриза «Создание шейдеров».
 
 ---
 
@@ -71,7 +83,7 @@
   cd launcher\src-tauri
   cargo build --release
   ```
-- **Ядро `fenix.exe`:** применить патч `patches/fenix-native.patch` и файлы из `patches/extra/` поверх `TrustNo1/Darner` (`b71ed85`), положить `assets/fenix.ico` в `apps/darner/darner.ico` и запустить `build-native.bat` с `DARNER_BUILD=v1.1.0`, `DARNER_BUILD_ID=v1.1.0`, `DARNER_NATIVE_LIST=...`, `DARNER_NATIVE_USUAL=...`.
+- **Ядро `fenix.exe`:** применить патч `patches/fenix-native.patch` и файлы из `patches/extra/` поверх `TrustNo1/Darner` (`b71ed85`), положить `assets/fenix.ico` в `apps/darner/darner.ico` и запустить `build-native.bat` с `DARNER_BUILD=v1.2.0`, `DARNER_BUILD_ID=v1.2.0`, `DARNER_NATIVE_LIST=...`, `DARNER_NATIVE_USUAL=...`.
 
 ## 📜 Лицензия / License
 

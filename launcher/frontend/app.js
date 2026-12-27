@@ -46,8 +46,8 @@ const HELP_DB = {
     en: { t: "Frame generation", d: "Inserts generated frames between rendered frames (2× = ~60 FPS on GTX 1660). Uses extra VRAM.", imp: [["Smoothness", "2× (~60 FPS)"], ["Uses VRAM", "Moderate"]] }
   },
   frame_generator: {
-    ru: { t: "Тип генератора кадров", d: "AMD FSR 3.1.6 FG работает на всех картах (включая GTX 1660 в связке с XeSS или FSR!). DLSS FG — только RTX 40/50.", imp: [["Совместимость", "FSR = все GPU"]] },
-    en: { t: "Frame generation type", d: "AMD FSR 3.1.6 FG works on every GPU (and chains cleanly with both XeSS and FSR upscaling!).", imp: [["Compatibility", "FSR = all GPUs"]] }
+    ru: { t: "Тип генератора кадров", d: "Intel XeSS-FG + XeLL (2× AI-генерация кадров + снижение задержки) и AMD FSR 3.1.6 FG работают на любых SM 6.4+ картах (включая GTX 1660!). DLSS FG — только RTX 40/50.", imp: [["Совместимость", "XeSS-FG & FSR = все GPU"], ["Низкая задержка", "XeLL встроен в XeSS-FG"]] },
+    en: { t: "Frame generation type", d: "Intel XeSS-FG + XeLL (2× AI frame generation + low latency) and AMD FSR 3.1.6 FG work on all SM 6.4+ GPUs (including GTX 1660!). DLSS FG requires RTX 40/50.", imp: [["Compatibility", "XeSS-FG & FSR = all GPUs"], ["Low Latency", "XeLL built into XeSS-FG"]] }
   },
   reflex: {
     ru: { t: "NVIDIA Reflex", d: "Снижает задержку ввода, но на GTX 1660 при 30–38 FPS рекомендуется Off для максимально ровного фреймтайма.", imp: [["Задержка ввода", "Снижает"], ["1% Low на GTX", "Лучше с Off"]] },
@@ -122,7 +122,7 @@ const I18N = {
     "btn.resetSection": "Сбросить раздел", "btn.reloadIni": "Перечитать INI",
     "saves.title": "Сохранения", "saves.backup": "Сделать бэкап (ZIP)", "saves.open": "Открыть папку",
     "mods.title": "Моды", "mods.open": "Открыть папку mods\\",
-    "help.title": "Нужна помощь?", "help.desc": "Скопируй диагностику или собери логи в ZIP для баг-репорта на GitHub.",
+    "help.title": "Нужна помощь?", "help.desc": "Новости, сборки и помощь в Telegram @fenixgtx или на GitHub Issues.",
     "rt.title": "Рантаймы", "rt.sub": "Официальные библиотеки с проверкой SHA-256",
     "rt.recommended": "Рекомендуется для твоей видеокарты", "rt.optional": "Опционально",
     "upd.title": "Обновления GitHub Releases", "upd.backups": "Откат версии (backups\\)",
@@ -147,7 +147,7 @@ const I18N = {
     "btn.resetSection": "Reset section", "btn.reloadIni": "Reload INI",
     "saves.title": "Saves", "saves.backup": "Backup saves (ZIP)", "saves.open": "Open Saves Folder",
     "mods.title": "Mods", "mods.open": "Open Mods Folder",
-    "help.title": "Need help?", "help.desc": "Copy diagnostics or bundle logs to share in GitHub Issues. Personal paths are removed.",
+    "help.title": "Need help?", "help.desc": "Updates and support in Telegram @fenixgtx or GitHub Issues. Personal paths are removed.",
     "rt.title": "Runtimes", "rt.sub": "Verified official binaries with SHA-256 checksums",
     "rt.recommended": "Recommended for your GPU", "rt.optional": "Optional",
     "upd.title": "GitHub Releases Updates", "upd.backups": "Version rollback (backups\\)",
@@ -176,7 +176,7 @@ const SCHEMA = {
       { v: "off", l: "Off" }, { v: "2x", l: "2×" }, { v: "3x", l: "3×" }, { v: "4x", l: "4×" }
     ]},
     { key: "frame_generator", type: "step", label: { ru: "Тип генерации кадров", en: "Frame generation type" }, opts: [
-      { v: "fsr", l: "FSR 3.1" }, { v: "dlss", l: "DLSS" }, { v: "mvfg", l: "MVFG" }
+      { v: "fsr", l: "FSR 3.1" }, { v: "xess", l: "XeSS-FG" }, { v: "dlss", l: "DLSS" }
     ]},
   ],
   "rows-graphics-input": [
@@ -239,7 +239,6 @@ const SCHEMA = {
   ],
   "rows-launcher-opts": [
     { cfg: true, key: "auto_check_updates", type: "toggle", label: { ru: "Проверять обновления при запуске", en: "Check for updates on startup" } },
-    { cfg: true, key: "skip_preload", type: "toggle", label: { ru: "Пропускать окно предкомпиляции шейдеров", en: "Skip shader precompilation window" } },
   ],
   "rows-advanced-render": [
     { cfg: true, key: "xess_model", type: "step", label: { ru: "Нейросеть Intel XeSS", en: "Intel XeSS network model" }, opts: [
@@ -715,6 +714,8 @@ function wireEvents() {
   document.querySelectorAll("#subtabs-settings .subtab").forEach((b) => b.addEventListener("click", () => switchSettingsSub(b.dataset.sub)));
   document.querySelectorAll("#subtabs-system .subtab").forEach((b) => b.addEventListener("click", () => switchSystemSub(b.dataset.sub)));
 
+  $("btnTelegram").addEventListener("click", () => shellOpen("https://t.me/fenixgtx"));
+  $("btnTelegramHelp").addEventListener("click", () => shellOpen("https://t.me/fenixgtx"));
   $("btnGithub").addEventListener("click", () => shellOpen("https://github.com/Sagzhan6213/FenixGTX"));
   $("btnLangToggle").addEventListener("click", async () => {
     lang = lang === "ru" ? "en" : "ru";
@@ -845,7 +846,6 @@ function wireEvents() {
   });
   document.addEventListener("click", () => $("playPopover").classList.add("hidden"));
   $("actPlayNormal").addEventListener("click", () => launchGame(false));
-  $("actPlaySkipPreload").addEventListener("click", () => launchGame(true));
   $("actOpenRoot").addEventListener("click", () => invoke("cmd_open_folder", { which: "root" }));
 
   listen("download-progress", (ev) => {

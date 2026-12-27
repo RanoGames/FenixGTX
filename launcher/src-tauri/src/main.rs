@@ -275,7 +275,7 @@ fn cmd_rollback_core(backup_name: String) -> Result<String, String> {
 }
 
 #[tauri::command]
-fn cmd_launch_game(skip_preload_override: Option<bool>) -> Result<String, String> {
+fn cmd_launch_game(_skip_preload_override: Option<bool>) -> Result<String, String> {
     let root = base_dir();
     let cfg = load_launcher_config(&root);
     let fenix = root.join("fenix.exe");
@@ -304,9 +304,8 @@ fn cmd_launch_game(skip_preload_override: Option<bool>) -> Result<String, String
         cmd.env("FENIX_RT_HITS_KEEP", "1");
         cmd.env("DARNER_RT_HITS_KEEP", "1");
     }
-    if skip_preload_override.unwrap_or(cfg.skip_preload) {
-        cmd.env("DARNER_PC_RENDER_PREPARE", "later: launcher");
-    }
+    // Mandatory 100% pre-play shader compilation: never pass DARNER_PC_RENDER_PREPARE=later
+    // so every missing pipeline is compiled before entering the game (0 in-game shader freezes).
     if cfg.xess_model != "default" && !cfg.xess_model.is_empty() {
         cmd.env("FENIX_XESS_MODEL", &cfg.xess_model);
     }

@@ -423,7 +423,9 @@ pub fn get_runtime_status(root: &Path, installed_core_ver: &str) -> Vec<RuntimeI
     let fenix_ok = root.join("fenix.exe").is_file();
     let d3d12_ok = root.join("D3D12").join("D3D12Core.dll").is_file();
     let sdl3_ok = root.join("SDL3.dll").is_file();
-    let xess_ok = root.join("xess").join("libxess.dll").is_file();
+    let xess_ok = root.join("xess").join("libxess.dll").is_file()
+        && root.join("xess").join("libxess_fg.dll").is_file()
+        && root.join("xess").join("libxell.dll").is_file();
     let fsr_ok = root.join("fsr").join("amd_fidelityfx_loader_dx12.dll").is_file()
         && root.join("fsr").join("amd_fidelityfx_upscaler_dx12.dll").is_file()
         && root.join("fsr").join("amd_fidelityfx_framegeneration_dx12.dll").is_file();
@@ -435,13 +437,13 @@ pub fn get_runtime_status(root: &Path, installed_core_ver: &str) -> Vec<RuntimeI
             id: "core".into(),
             name: "Fenix GTX Native Core".into(),
             version: if fenix_ok {
-                if installed_core_ver.is_empty() { "v1.1.0".into() } else { installed_core_ver.into() }
+                if installed_core_ver.is_empty() { "v1.2.0".into() } else { installed_core_ver.into() }
             } else {
-                "v1.1.0".into()
+                "v1.2.0".into()
             },
             required: true,
             installed: fenix_ok,
-            detail: "fenix.exe (Wave 1+2, native XeSS, 87k pipelines) + drawn.bin.".into(),
+            detail: "fenix.exe (Wave 1+2, native XeSS-SR + XeSS-FG + XeLL, anti-freeze) + drawn.bin.".into(),
             missing_hint: if fenix_ok { String::new() } else { "Missing: fenix.exe".into() },
         },
         RuntimeItem {
@@ -464,12 +466,12 @@ pub fn get_runtime_status(root: &Path, installed_core_ver: &str) -> Vec<RuntimeI
         },
         RuntimeItem {
             id: "xess".into(),
-            name: "Intel XeSS 3.0.2".into(),
+            name: "Intel XeSS 3.0.2 (SR + FG + XeLL)".into(),
             version: "3.0.2".into(),
             required: true,
             installed: xess_ok,
-            detail: "Artifact-free AI upscaling for GTX / AMD / Intel / RTX.".into(),
-            missing_hint: if xess_ok { String::new() } else { "Missing: xess/libxess.dll".into() },
+            detail: "Artifact-free AI upscaling, XeSS-FG 2x frame generation & XeLL low latency for GTX / AMD / Intel / RTX.".into(),
+            missing_hint: if xess_ok { String::new() } else { "Missing: xess/libxess.dll, libxess_fg.dll, libxell.dll".into() },
         },
         RuntimeItem {
             id: "fsr".into(),

@@ -28,7 +28,11 @@
       </div>
 
       <div class="topbar-right">
-        <button class="promo-pill dark" id="btnGithub">
+        <button class="promo-pill tg" id="btnTelegram" title="https://t.me/fenixgtx">
+          <span class="pill-ico">✈</span>
+          <span class="pill-text"><b>Telegram</b><small>@fenixgtx</small></span>
+        </button>
+        <button class="promo-pill dark" id="btnGithub" title="https://github.com/Sagzhan6213/FenixGTX">
           <span class="pill-ico">⌘</span>
           <span class="pill-text"><b>FenixGTX</b><small>GitHub · GPL-3.0</small></span>
         </button>
@@ -269,7 +273,7 @@
           <div class="page-head">
             <div>
               <h2 id="healthHeadline">Ready to play</h2>
-              <p class="muted-val" id="healthSub">Preparing shaders first reduces stutter in new areas.</p>
+              <p class="muted-val" id="healthSub">All shaders are precompiled before launch — zero in-game shader freezes.</p>
             </div>
             <button class="flat-btn" id="btnRecheckAll">↻ Recheck all</button>
           </div>
@@ -288,6 +292,7 @@
                 <div class="help-title" data-i18n="help.title">Need help?</div>
                 <p class="help-desc" data-i18n="help.desc">Copy diagnostics or bundle logs to share in GitHub Issues. Personal paths are removed.</p>
                 <div class="stack-btns">
+                  <button class="flat-btn full" id="btnTelegramHelp">✈ Telegram @fenixgtx</button>
                   <button class="flat-btn full" id="btnCopyDiag">⧉ Copy diagnostics</button>
                   <button class="flat-btn full" id="btnZipLogsHealth">📦 Bundle Logs ZIP</button>
                   <button class="flat-btn full" id="btnOpenLogsHealth">📁 Open Logs Folder</button>
@@ -338,7 +343,7 @@
               </div>
               <div class="ver-row">
                 <div><small>Fenix Core</small><strong id="verCore">—</strong></div>
-                <div><small>Launcher</small><strong id="verLauncher">v1.1.0</strong></div>
+                <div><small>Launcher</small><strong id="verLauncher">v1.2.0</strong></div>
                 <div><small>Latest on GitHub</small><strong id="verRemote">—</strong></div>
               </div>
               <div class="head-actions" style="margin-top:14px">
@@ -381,7 +386,7 @@
     <!-- PERSISTENT BOTTOM FOOTER BAR (exact vodka-launcher layout) -->
     <footer class="bottombar">
       <div class="bot-left" id="btnBottomUpdate">
-        <div class="bot-ver" id="bottomVer">v1.1.0</div>
+        <div class="bot-ver" id="bottomVer">v1.2.0</div>
         <div class="bot-upd" id="bottomUpdHint">Check for updates</div>
       </div>
 
@@ -395,8 +400,7 @@
           <button class="play-btn" id="btnPlay"><span>▶ PLAY</span></button>
           <button class="play-caret" id="btnPlayMenu"><span>^</span></button>
           <div class="play-popover hidden" id="playPopover">
-            <button id="actPlayNormal">▶ Play (Standard)</button>
-            <button id="actPlaySkipPreload">⚡ Play (Skip Precompile Window)</button>
+            <button id="actPlayNormal">▶ Play (Full Shader Precompile)</button>
             <button id="actOpenRoot">📁 Open Fenix Folder</button>
           </div>
         </div>

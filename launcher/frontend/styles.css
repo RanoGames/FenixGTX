@@ -152,6 +152,10 @@ html, body {
 .promo-pill.dark {
   background: #1c1c20;
 }
+.promo-pill.tg {
+  background: linear-gradient(135deg, #229ed9, #1b87bd);
+  border-color: transparent;
+}
 .promo-pill.blue {
   background: #5865f2;
   border-color: transparent;

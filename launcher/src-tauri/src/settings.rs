@@ -133,7 +133,7 @@ impl GameSettings {
             upscaler_mode: "balanced".into(),
             upscaler_sharpening: "0.2".into(),
             frame_generation: "2x".into(),
-            frame_generator: "fsr".into(),
+            frame_generator: "xess".into(),
             reflex: "off".into(),
             texture_detail: "1 level down".into(),
             nvapi_cvv: "default".into(),
@@ -205,10 +205,15 @@ impl GameSettings {
 }
 
 pub fn base_dir() -> PathBuf {
-    std::env::current_exe()
+    let raw = std::env::current_exe()
         .ok()
         .and_then(|p| p.parent().map(Path::to_path_buf))
-        .unwrap_or_else(|| PathBuf::from("."))
+        .unwrap_or_else(|| PathBuf::from("."));
+    if let Ok(canon) = fs::canonicalize(&raw) {
+        let s = canon.to_string_lossy();
+        return s.strip_prefix(r"\\?\").map_or(canon.clone(), PathBuf::from);
+    }
+    raw
 }
 
 pub fn config_path(root: &Path) -> PathBuf {

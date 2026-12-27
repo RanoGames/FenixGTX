@@ -1,4 +1,4 @@
-Fenix GTX Native (v1.1.0) — Credits, Attribution & GPL-3.0 Provenance
+Fenix GTX Native (v1.2.0) — Credits, Attribution & GPL-3.0 Provenance
 =====================================================================
 
 Fenix GTX Native & Fenix GTX Launcher are free software licensed under the
@@ -36,13 +36,17 @@ Upstream base and open-source contributions integrated in Fenix GTX Native:
      contiguous CopyBufferRegion coalescing.
    - License : GPL-3.0-or-later
 
-6. Native Intel XeSS Super Resolution Integration (`xess.rs`, v1.1.0)
-   - Author  : Fenix GTX (Sagzhan6213)
-   - Dynamically loads unmodified Intel XeSS 1.3 / 2.x / 3.x (`libxess.dll`)
-     at runtime via its public C ABI (`xess.h`, `xess_d3d12.h`, `xess_debug.h`)
-     with isolated command lists, explicit Enhanced Barrier transitions,
-     SDK-verified dynamic resolution range selection, inverse pre-exposure
-     scaling, deferred context retirement, and RCAS/NIS + FSR 3.1.6 FG chaining.
+6. Native Intel XeSS Super Resolution & XeSS Frame Generation + XeLL (`xess.rs`, `xess_fg.rs`, v1.1.0–v1.2.0)
+   - Author  : Fenix GTX (Sagzhan6213, https://t.me/fenixgtx)
+   - Dynamically loads unmodified Intel XeSS SDK 3.0.2 (`libxess.dll`,
+     `libxess_fg.dll`, `libxell.dll`) at runtime via their public C ABIs
+     (`xess*.h`, `xefg_swapchain*.h`, `xell*.h`):
+     * XeSS-SR: isolated command lists, Enhanced Barrier transitions, dynamic
+       resolution preset selection, inverse pre-exposure, RCAS/CAS sharpening.
+     * XeSS-FG + XeLL: live proxy IDXGISwapChain3 lifecycle (no restart needed),
+       synchronized XeLL sleep & latency markers (auto-pausing NVIDIA Reflex),
+       HUD-less color & UI composition (`RV_ONLY_NOW` synchronous GPU copies),
+       and strict SDK teardown ordering.
    - License : GPL-3.0-or-later
 
 7. Fenix GTX Launcher (`launcher/`)
