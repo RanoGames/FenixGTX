@@ -232,18 +232,18 @@ pub fn detect_game_exe(root: &Path) -> Option<String> {
             return Some(trimmed.to_string());
         }
     }
-    let candidates = [
-        root.join("..").join("Grand Theft Auto VI").join("game_scarlett_master.exe"),
-        PathBuf::from(r"D:\Games\GTAVI\Grand Theft Auto VI\game_scarlett_master.exe"),
-        PathBuf::from(r"C:\Games\GTAVI\Grand Theft Auto VI\game_scarlett_master.exe"),
-    ];
-    for c in candidates {
-        if c.is_file() {
-            if let Ok(canon) = fs::canonicalize(&c) {
-                let s = canon.to_string_lossy().to_string();
-                return Some(s.strip_prefix(r"\\?\").unwrap_or(&s).to_string());
+    if let Some(parent) = root.parent() {
+        if let Ok(rd) = fs::read_dir(parent) {
+            for entry in rd.flatten() {
+                let candidate = entry.path().join("game_scarlett_master.exe");
+                if candidate.is_file() {
+                    if let Ok(canon) = fs::canonicalize(&candidate) {
+                        let s = canon.to_string_lossy().to_string();
+                        return Some(s.strip_prefix(r"\\?\").unwrap_or(&s).to_string());
+                    }
+                    return Some(candidate.to_string_lossy().to_string());
+                }
             }
-            return Some(c.to_string_lossy().to_string());
         }
     }
     None
@@ -326,7 +326,7 @@ pub fn save_game_settings(root: &Path, settings: &GameSettings) -> Result<(), St
     let kv_map: HashMap<&str, &str> = kv.iter().copied().collect();
 
     if !path.is_file() {
-        let mut out = String::from("; Fenix GTX settings for GTA VI (managed by Fenix GTX Launcher)\r\n\r\n[picture]\r\n");
+        let mut out = String::from("; Fenix GTX settings for Shesterochka (managed by Fenix GTX Launcher)\r\n\r\n[picture]\r\n");
         for (k, v) in &kv {
             out.push_str(&format!("{k} = {v}\r\n"));
         }

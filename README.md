@@ -11,8 +11,8 @@
 </p>
 
 <p align="center">
-  <strong>Оптимизированный нативный PC-рендер (Intel XeSS-SR 3.0.2 + Intel XeSS-FG 1.3.1 + XeLL 1.3.2 + AMD FSR 3.1.6 + обязательная предкомпиляция шейдеров) и автообновляемый лаунчер для GTA VI на видеокартах 6 ГБ VRAM / без DXR 1.1 (GTX 1660 / 1660 SUPER / 1660 Ti / GTX 10xx и выше) — без ухудшения графики.</strong><br/>
-  <em>Optimized Native PC renderer (native Intel XeSS-SR 3.0.2 + Intel XeSS-FG 1.3.1 + XeLL 1.3.2 + AMD FSR 3.1.6 + mandatory 100% pre-play shader compilation) & self-updating desktop launcher for GTA VI on 6 GB VRAM / non-DXR 1.1 GPUs — with zero visual degradation.</em>
+  <strong>Оптимизированный нативный PC-рендер (Intel XeSS-SR 3.0.2 + Intel XeSS-FG 1.3.1 + XeLL 1.3.2 + AMD FSR 3.1.6 + обязательная предкомпиляция шейдеров) и автообновляемый лаунчер для «Шестёрочки» на видеокартах 6 ГБ VRAM / без DXR 1.1 (GTX 1660 / 1660 SUPER / 1660 Ti / GTX 10xx и выше) — без ухудшения графики.</strong><br/>
+  <em>Optimized Native PC renderer (native Intel XeSS-SR 3.0.2 + Intel XeSS-FG 1.3.1 + XeLL 1.3.2 + AMD FSR 3.1.6 + mandatory 100% pre-play shader compilation) & self-updating desktop launcher for Shesterochka on 6 GB VRAM / non-DXR 1.1 GPUs — with zero visual degradation.</em>
 </p>
 
 <p align="center">
@@ -21,31 +21,31 @@
 
 ---
 
-## 📊 Бенчмарки Vice City (`DARNER_SCENE`, GTX 1660 SUPER 6 ГБ + i5-10600KF, 1080p, Balanced `1112×624`, Series S)
+## 📊 Бенчмарки «Шестёрочки» (`DARNER_SCENE`, GTX 1660 SUPER 6 ГБ + i5-10600KF, 1080p, Balanced `1112×624`, Series S)
 
-| Конфигурация / Сцена | Базовый / Итоговый FPS | 1% Low (p99) | VRAM (из ~5.0 ГБ) | Стабильность / артефакты |
+| Конфигурация / Сцена | Нативный / Итоговый FPS | 1% Low (p99) | VRAM (из ~5.0 ГБ) | Стабильность / артефакты |
 |---|---:|---:|---:|---|
-| Stock Classic Darner | 22.6 – 23.7 FPS | ~11 – 15 FPS | 5 043 МБ | Упор в VRAM, мерцания/пятна |
+| Stock Classic Darner | 15 – 20 FPS | ~10 – 13 FPS | 5 043 МБ | Упор в VRAM, мерцания/пятна |
 | Тестер до v1.1.0 (GTX 1660 SUPER, переполнение VRAM) | 8.3 – 18.0 FPS | < 10 FPS | 5 362 / 5 096 МБ | Фризы **800–1 414 мс** (`making textures 534 мс`) |
-| **v1.1.0 — Spot 1: Intel XeSS-SR 3.0.2 Balanced (FG OFF)** | **41.6 FPS** | **30.0 FPS** *(33.4 мс)* | **3 234 МБ** | **35.7 мс** макс., **0 артефактов** |
-| **v1.2.0 — Spot 1: Intel XeSS-SR + XeSS-FG 1.3.1 (2×) + XeLL 1.3.2** | **54 – 64 FPS** *(база 27.3–31.2)* | **38.9–46.1 мс** | **3 971–4 117 МБ** | **0 ошибок XeLL, 0 «Создание шейдеров», 0 артефактов** |
-| **v1.2.0 — Spot 1 (A/B): Intel XeSS-SR + AMD FSR 3.1.6 FG (2×)** | **56 FPS** *(база 28.1)* | **38.9–44.3 мс** | **3 962–3 994 МБ** | Живое переключение `XeSS-FG ↔ FSR FG` без перезапуска |
-| **v1.2.0 — Spot 2 (тяжёлый центр): XeSS-SR + XeSS-FG (2×) + XeLL** | **48 – 52 FPS** *(база 24.5)* | **47.7–55.3 мс** | **4 235–4 240 МБ** | **0 новых шейдеров в игре (`0 written`), 0 артефактов** |
-| **v1.1.0 — Spot 2/3 (FG OFF): Intel XeSS-SR 3.0.2 Balanced** | **31.0 – 33.8 FPS** | **27.0–29.4 FPS** *(34–37 мс)* | **3 986–4 010 МБ** | Запас ~1 ГБ VRAM, 0 артефактов |
+| **Fenix GTX — Intel XeSS-SR 3.0.2 Balanced (FG OFF)** | **24 – 25 FPS** *(нативный)* | **22 – 24 FPS** *(41–45 мс)* | **3 234 – 3 986 МБ** | Стабильный фреймтайм, запас >1 ГБ VRAM, **0 артефактов** |
+| **Fenix GTX — AMD FSR 3.1.6 Balanced (FG OFF)** | **24 – 25 FPS** *(нативный)* | **21 – 23 FPS** *(43–47 мс)* | **3 314 – 3 950 МБ** | Ровная картинка без фризов |
+| **v1.2.x — Intel XeSS-SR + XeSS-FG 1.3.1 (2×) + XeLL 1.3.2** | **48 – 52 FPS** *(база 24–25)* | **40–48 мс** | **3 971 – 4 240 МБ** | **0 ошибок XeLL, 0 «Создание шейдеров», 0 артефактов** |
+| **v1.2.x — Intel XeSS-SR + AMD FSR 3.1.6 FG (2×)** | **48 – 52 FPS** *(база 24–25)* | **40–48 мс** | **3 962 – 4 100 МБ** | Живое переключение `XeSS-FG ↔ FSR FG` без перезапуска |
 
-> **Замеры статтеров и шейдеров (v1.2.0):**
+> **Замеры статтеров и шейдеров (v1.2.1):**
+> - **Нативный FPS на GTX 1660 SUPER (1080p, Balanced, Series S):** **24–25 FPS** без просадок (с генерацией 2× — **48–52 FPS**)
 > - **Ошибки XeLL:** `0` (`frame_id` строго монотонный)
-> - **Всплывающие окна «Создание шейдеров» в игре:** `0` (`0 written` за всю сессию Vice City!)
+> - **Всплывающие окна «Создание шейдеров» в игре:** `0` (`0 written` за всю игровую сессию!)
 > - **`asleep until the card was so far` (WDDM paging):** `800–1 414 мс → 2.5–5.9 мс`
 > - **`making textures`:** `48–534 мс → 0.9–3.0 мс`
 
 ---
 
-## ✨ Возможности v1.2.0
+## ✨ Возможности v1.2.1
 
 ### `fenix.exe` (Native Intel XeSS-SR 3.0.2 + XeSS-FG 1.3.1 + XeLL 1.3.2 + Mandatory Precompile)
 - **Нативный генератор кадров Intel XeSS-FG 1.3.1 (`libxess_fg.dll`) + XeLL 1.3.2 (`libxell.dll`) без артефактов (`frame_generator = xess`)**:
-  - Работает на **любых GPU с Shader Model 6.4+**, включая **GTX 1660 / 1660 SUPER / 1660 Ti** (2× AI-генерация кадров + снижение задержки ввода XeLL).
+  - Работает на **любых GPU с Shader Model 6.4+**, включая **GTX 1660 / 1660 SUPER / 1660 Ti** (2× AI-генерация кадров из 24–25 в ~48–52 FPS + снижение задержки ввода XeLL).
   - Живое переключение `XeSS-FG ↔ FSR 3.1 FG ↔ Off` прямо во время игры без перезапуска.
   - Чистая композиция HUD (`XEFG_SWAPCHAIN_UI_MODE_AUTO + ENABLED`, синхронный `RV_ONLY_NOW` copy на командном списке Present) — радар, текст и F9-оверлей остаются идеально чёткими без смазывания и артефактов.
   - Строгий порядок завершения SDK + автоматическая пауза NVIDIA Reflex при активном XeLL и монотонный `frame_id` (`0` ошибок XeLL).
@@ -66,7 +66,7 @@
 
 ## 🚀 Быстрый старт / Quick Start
 
-1. Скачай **`fenix-launcher.exe`** из [последнего релиза](https://github.com/Sagzhan6213/FenixGTX/releases/latest) и положи в чистую папку на SSD без кириллицы (например, `D:\Games\GTAVI\FenixGTX\`).  
+1. Скачай **`fenix-launcher.exe`** из [последнего релиза](https://github.com/Sagzhan6213/FenixGTX/releases/latest) и положи в чистую папку на SSD без кириллицы (например, `D:\Games\FenixGTX\`).  
    *(Если в папке раньше лежал OptiScaler `dxgi.dll` — удали его, иначе он перехватывает DXGI и вызывает фризы/артефакты!)*
 2. Запусти **`fenix-launcher.exe`** (подписывайся на [**Telegram @fenixgtx**](https://t.me/fenixgtx) за новостями и сборками!).
 3. На вкладке **СИСТЕМА / SYSTEM** нажми **«Установить всё»** — лаунчер скачает `fenix-core.zip` (`fenix.exe` + `drawn.bin`), **Intel XeSS 3.0.2** (`libxess.dll`, `libxess_fg.dll`, `libxell.dll`), **AMD FSR 3.1.6**, **D3D12 1.620.2** и **SDL3** с проверкой SHA-256.

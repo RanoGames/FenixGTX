@@ -34,23 +34,23 @@ const HELP_DB = {
     en: { t: "Upscaling", d: "Super-resolution algorithm: Intel XeSS 3.0.2 (artifact-free AI upscaling), AMD FSR 3.1.6, or NVIDIA DLSS (RTX only).", imp: [["Boosts FPS", "A lot"], ["Uses VRAM", "Low"]] }
   },
   upscaler_mode: {
-    ru: { t: "Режим апскейлинга", d: "Внутреннее разрешение рендера. Balanced (58% — 1112×624 при 1080p) — лучший баланс чёткости и 36–39 нативных FPS на GTX 1660.", imp: [["Влияние на FPS", "Высокое"], ["Чёткость", "Оптимальная"]] },
-    en: { t: "Upscaling mode", d: "Internal render scale. Balanced (58% = 1112×624 at 1080p) delivers 36–39 native FPS on GTX 1660 with crisp detail.", imp: [["FPS impact", "High"], ["Sharpness", "Balanced"]] }
+    ru: { t: "Режим апскейлинга", d: "Внутреннее разрешение рендера. Balanced (58% — 1112×624 при 1080p) — лучший баланс чёткости и стабильных 24–25 нативных FPS на GTX 1660.", imp: [["Влияние на FPS", "Высокое"], ["Чёткость", "Оптимальная"]] },
+    en: { t: "Upscaling mode", d: "Internal render scale. Balanced (58% = 1112×624 at 1080p) delivers steady 24–25 native FPS on GTX 1660 with crisp detail.", imp: [["FPS impact", "High"], ["Sharpness", "Balanced"]] }
   },
   upscaler_sharpening: {
     ru: { t: "Резкость (RCAS / NIS)", d: "Уровень дополнительной резкости после XeSS/FSR/DLSS. Значение 0.2 убирает мыло без перешарпа.", imp: [["Влияние на FPS", "Минимальное"]] },
     en: { t: "Sharpness", d: "Post-upscale sharpening strength (RCAS/CAS/NIS for XeSS/DLSS, native RCAS for FSR). 0.2 is recommended.", imp: [["FPS impact", "Minimal"]] }
   },
   frame_generation: {
-    ru: { t: "Генерация кадров (FG)", d: "Удваивает плавность (30–36 → 60–70 FPS). Требует ~200–300 МБ доп. VRAM.", imp: [["Плавность", "2× (~60 FPS)"], ["VRAM", "+250 МБ"]] },
-    en: { t: "Frame generation", d: "Inserts generated frames between rendered frames (2× = ~60 FPS on GTX 1660). Uses extra VRAM.", imp: [["Smoothness", "2× (~60 FPS)"], ["Uses VRAM", "Moderate"]] }
+    ru: { t: "Генерация кадров (FG)", d: "Удваивает плавность (24–25 → ~48–50 FPS). Требует ~200–300 МБ доп. VRAM.", imp: [["Плавность", "2× (~48–50 FPS)"], ["VRAM", "+250 МБ"]] },
+    en: { t: "Frame generation", d: "Inserts generated frames between rendered frames (2× = ~48–50 FPS on GTX 1660). Uses extra VRAM.", imp: [["Smoothness", "2× (~48–50 FPS)"], ["Uses VRAM", "Moderate"]] }
   },
   frame_generator: {
     ru: { t: "Тип генератора кадров", d: "Intel XeSS-FG + XeLL (2× AI-генерация кадров + снижение задержки) и AMD FSR 3.1.6 FG работают на любых SM 6.4+ картах (включая GTX 1660!). DLSS FG — только RTX 40/50.", imp: [["Совместимость", "XeSS-FG & FSR = все GPU"], ["Низкая задержка", "XeLL встроен в XeSS-FG"]] },
     en: { t: "Frame generation type", d: "Intel XeSS-FG + XeLL (2× AI frame generation + low latency) and AMD FSR 3.1.6 FG work on all SM 6.4+ GPUs (including GTX 1660!). DLSS FG requires RTX 40/50.", imp: [["Compatibility", "XeSS-FG & FSR = all GPUs"], ["Low Latency", "XeLL built into XeSS-FG"]] }
   },
   reflex: {
-    ru: { t: "NVIDIA Reflex", d: "Снижает задержку ввода, но на GTX 1660 при 30–38 FPS рекомендуется Off для максимально ровного фреймтайма.", imp: [["Задержка ввода", "Снижает"], ["1% Low на GTX", "Лучше с Off"]] },
+    ru: { t: "NVIDIA Reflex", d: "Снижает задержку ввода, но на GTX 1660 при 24–25 FPS рекомендуется Off для максимально ровного фреймтайма.", imp: [["Задержка ввода", "Снижает"], ["1% Low на GTX", "Лучше с Off"]] },
     en: { t: "NVIDIA Reflex", d: "Reduces input latency. On GTX 1660 SUPER, Off yields the smoothest native frame pacing.", imp: [["Input latency", "Lower"], ["GTX pacing", "Best Off"]] }
   },
   texture_detail: {
@@ -629,7 +629,7 @@ async function refreshState() {
 }
 
 async function browseGameExe() {
-  const selected = await dialogOpen({ multiple: false, filters: [{ name: "GTA VI Executable", extensions: ["exe"] }] });
+  const selected = await dialogOpen({ multiple: false, filters: [{ name: "Game Executable", extensions: ["exe"] }] });
   if (selected && typeof selected === "string") {
     state.config.game_exe = selected;
     await invoke("cmd_save_config", { config: state.config });

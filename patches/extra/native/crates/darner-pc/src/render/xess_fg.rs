@@ -665,7 +665,7 @@ pub(super) fn create_swapchain(
         1
     };
 
-    // GTA VI uses inverted depth and unjittered low-res pixel-space motion vectors (`engine_flags = 0x29`).
+    // Engine uses inverted depth and unjittered low-res pixel-space motion vectors (`engine_flags = 0x29`).
     let init_flags = XEFG_INIT_FLAG_INVERTED_DEPTH;
     let (ui_mode, ui_comp_state) = ui_setting();
     let init_params = InitParams {
