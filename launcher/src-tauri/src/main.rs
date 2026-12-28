@@ -417,6 +417,7 @@ async fn cmd_launch_game(app: AppHandle) -> Result<String, String> {
         .env("DARNER_PERF_OVERLAY", "off")
         .env("DARNER_PC_RENDER_PREPARE", "1")
         .env_remove("DARNER_OWNED")
+        .env_remove("DARNER_STREAM_BUDGET_MB")
         .args(["run", game, "--console", &cfg.console])
         .env("DARNER_HOME", &root)
         .env("DARNER_DATA_DIR", root.join("data"))
@@ -437,6 +438,11 @@ async fn cmd_launch_game(app: AppHandle) -> Result<String, String> {
     }
     if cfg.xess_auto_exposure != "auto" && !cfg.xess_auto_exposure.is_empty() {
         cmd.env("FENIX_XESS_AUTOEXPOSURE", &cfg.xess_auto_exposure);
+    }
+    if let Ok(mb) = cfg.stream_budget_mb.trim().parse::<u64>() {
+        if mb > 0 {
+            cmd.env("DARNER_STREAM_BUDGET_MB", mb.to_string());
+        }
     }
 
     let mut owned_addons: Vec<&str> = Vec::new();

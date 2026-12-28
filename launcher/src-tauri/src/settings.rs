@@ -7,6 +7,7 @@ pub const TITLE_ID: &str = "7952987A";
 pub const LAUNCHER_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const ADDON_ULTIMATE_ID: &str = "9PN4LLBR8RCH";
 pub const ADDON_VICE_CITY_ID: &str = "9PLVSSH8849X";
+pub const DEFAULT_STREAM_BUDGET_MB: &str = "1500";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -19,6 +20,7 @@ pub struct LauncherConfig {
     pub skip_preload: bool,
     pub xess_model: String,
     pub xess_auto_exposure: String,
+    pub stream_budget_mb: String,
     pub installed_core_version: String,
     pub auto_check_updates: bool,
     pub preset_name: String,
@@ -41,6 +43,7 @@ impl Default for LauncherConfig {
             skip_preload: false,
             xess_model: "default".to_string(),
             xess_auto_exposure: "auto".to_string(),
+            stream_budget_mb: DEFAULT_STREAM_BUDGET_MB.to_string(),
             installed_core_version: String::new(),
             auto_check_updates: true,
             preset_name: "custom".to_string(),
@@ -462,6 +465,7 @@ mod tests {
         .unwrap();
         let mut c: LauncherConfig = serde_json::from_str(r#"{"addon_ultimate":true}"#).unwrap();
         assert_eq!(c.opacity, 56);
+        assert_eq!(c.stream_budget_mb, "1500");
         assert!(!c.overlay && c.addon_ultimate);
         c.addon_vice_city = true;
         let before = fs::read(&p).unwrap();

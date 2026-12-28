@@ -109,6 +109,10 @@ const HELP_DB = {
     ru: { t: "Набор Vice City (Vice City Pack)", d: "Передаёт игре идентификатор дополнения Vice City Pack (9PLVSSH8849X) через DARNER_OWNED при запуске.", imp: [["Store ID", "9PLVSSH8849X"], ["Применение", "При запуске игры"]] },
     en: { t: "Vice City Pack", d: "Passes the Vice City Pack add-on ID (9PLVSSH8849X) to the game via DARNER_OWNED on launch.", imp: [["Store ID", "9PLVSSH8849X"], ["Applies", "On game launch"]] }
   },
+  stream_budget_mb: {
+    ru: { t: "Лимит стриминга (DARNER_STREAM_BUDGET_MB)", d: "Ограничивает объём потоковой памяти мира. 1500 МБ по умолчанию не даёт 6 ГБ видеокартам переполнять VRAM и сливать текстуры в ОЗУ по PCIe при длительной езде и в миссиях. Для карт 8–12+ ГБ можно выбрать 2000 МБ или Auto.", imp: [["Для 6 ГБ GPU", "1500 МБ (убирает просадки)"], ["Применение", "При запуске игры"]] },
+    en: { t: "Stream memory budget (DARNER_STREAM_BUDGET_MB)", d: "Caps the game's streamed world memory. Default 1500 MB prevents 6 GB GPUs from overflowing VRAM into system RAM over PCIe during long sessions and missions. For 8–12+ GB GPUs you can pick 2000 MB or Auto.", imp: [["6 GB GPUs", "1500 MB (stops PCIe spill)"], ["Applies", "On game launch"]] }
+  },
 };
 
 const I18N = {
@@ -262,6 +266,10 @@ const SCHEMA = {
     { cfg: true, key: "keep_rt_hits", type: "toggle", label: { ru: "Не пропускать мёртвые ray-hit шейдеры (отладка)", en: "Keep dead ray-hit shaders (debug)" } },
   ],
   "rows-advanced-mem": [
+    { cfg: true, key: "stream_budget_mb", type: "step", label: { ru: "Лимит стриминга (VRAM)", en: "Stream memory budget" }, opts: [
+      { v: "1200", l: "1200 MB (4–6 GB)" }, { v: "1400", l: "1400 MB" }, { v: "1500", l: "1500 MB (6 GB)" },
+      { v: "1800", l: "1800 MB" }, { v: "2000", l: "2000 MB (8 GB)" }, { v: "auto", l: "Auto (8–12+ GB)" }
+    ]},
     { key: "nvapi_cvv", type: "step", label: { ru: "NVAPI CPU-Visible VRAM (ReBAR)", en: "NVAPI CPU-Visible VRAM (ReBAR)" }, opts: [
       { v: "default", l: "Auto" }, { v: "off", l: "Off" }, { v: "on", l: "On (ReBAR)" }
     ]},
