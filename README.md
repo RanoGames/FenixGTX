@@ -2,7 +2,7 @@
   <img src="assets/fenix-logo.png" alt="Fenix GTX Logo" width="140" />
 </p>
 
-<h1 align="center">🔥 Fenix GTX Native & Launcher (v1.2.1)</h1>
+<h1 align="center">🔥 Fenix GTX Native & Launcher (v1.2.2)</h1>
 
 <p align="center">
   <a href="https://t.me/fenixgtx"><img src="https://img.shields.io/badge/Telegram-@fenixgtx-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram @fenixgtx" /></a>
@@ -41,7 +41,7 @@
 
 ---
 
-## ✨ Возможности v1.2.1
+## ✨ Возможности v1.2.2
 
 ### `fenix.exe` (Native Intel XeSS-SR 3.0.2 + XeSS-FG 1.3.1 + XeLL 1.3.2 + Mandatory Precompile)
 - **Нативный генератор кадров Intel XeSS-FG 1.3.1 (`libxess_fg.dll`) + XeLL 1.3.2 (`libxell.dll`) без артефактов (`frame_generator = xess`)**:
@@ -55,7 +55,8 @@
   - Обнулён допуск `LITTLE` и включён `created.bin` в проверку готовности — любые новые пайплайны докомпилируются за пару секунд до входа в игру.
 - **Нативный Intel XeSS-SR 3.0.2 (`upscaler = xess`)** + **анти-фриз стек для 6 ГБ VRAM и ПК без Resizable BAR** (`set_beside(true)`, неблокирующий `CreateHeap`, ускоренный `Carrier`, пропуск 1 013 мёртвых RT-шейдеров без DXR 1.1, встроенный `usual.bin` + `drawn.bin`).
 
-### `fenix-launcher.exe` v1.2.1 (Tauri 2 + WebView2, RU / EN)
+### `fenix-launcher.exe` v1.2.2 (Tauri 2 + WebView2, RU / EN)
+- **Переключатели DLC (`Настройки → Игра → Дополнительный контент (DLC)`):** тумблеры **Ultimate Edition** (`9PN4LLBR8RCH`) и **Набор Vice City / Vice City Pack** (`9PLVSSH8849X`), передаваемые в `fenix.exe` через `DARNER_OWNED` (как в VODKA, с сохранением настроек F1-меню).
 - **Единое обновление в 1 клик (`↓ Обновить до vX.Y.Z`)**: одна кнопка сама обновляет и `fenix.exe` (+ `drawn.bin`), и недостающие DLL Intel XeSS 3.0.2, и сам `fenix-launcher.exe` с проверкой SHA-256 и автоперезапуском.
 - **Выбор генератора кадров `XeSS-FG` (Intel XeSS-FG 1.3 + XeLL)** в пресете `Balanced` и настройках графики, автоматическая проверка всех 3 DLL (`libxess.dll`, `libxess_fg.dll`, `libxell.dll`).
 - **Кнопка Telegram-канала [`@fenixgtx`](https://t.me/fenixgtx)** в верхней панели и разделе «Помощь».

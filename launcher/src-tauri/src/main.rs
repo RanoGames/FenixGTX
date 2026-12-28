@@ -369,6 +369,17 @@ fn cmd_launch_game(_skip_preload_override: Option<bool>) -> Result<String, Strin
         cmd.env("FENIX_XESS_AUTOEXPOSURE", &cfg.xess_auto_exposure);
     }
 
+    let mut owned_addons: Vec<&str> = Vec::new();
+    if cfg.addon_ultimate {
+        owned_addons.push(settings::ADDON_ULTIMATE_ID);
+    }
+    if cfg.addon_vice_city {
+        owned_addons.push(settings::ADDON_VICE_CITY_ID);
+    }
+    if !owned_addons.is_empty() {
+        cmd.env("DARNER_OWNED", owned_addons.join(","));
+    }
+
     #[cfg(windows)]
     cmd.creation_flags(CREATE_NO_WINDOW);
 

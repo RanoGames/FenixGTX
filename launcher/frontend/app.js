@@ -101,6 +101,14 @@ const HELP_DB = {
     ru: { t: "Профиль консоли", d: "Series S — оптимальный профиль для карт с 6 ГБ VRAM (экономит ~1.2 ГБ памяти и даёт на 25%+ выше FPS). Series X — для 8–12+ ГБ VRAM.", imp: [["VRAM", "Series S = ~3.7 ГБ"]] },
     en: { t: "Console quality", d: "Series S is optimal for 6 GB VRAM GPUs (~3.7 GB used). Series X adds extra detail for 8–12+ GB GPUs.", imp: [["Uses VRAM", "Series S ~3.7 GB"]] }
   },
+  addon_ultimate: {
+    ru: { t: "Ultimate Edition", d: "Передаёт игре идентификатор дополнения Ultimate Edition (9PN4LLBR8RCH) через DARNER_OWNED при запуске.", imp: [["Store ID", "9PN4LLBR8RCH"], ["Применение", "При запуске игры"]] },
+    en: { t: "Ultimate Edition", d: "Passes the Ultimate Edition add-on ID (9PN4LLBR8RCH) to the game via DARNER_OWNED on launch.", imp: [["Store ID", "9PN4LLBR8RCH"], ["Applies", "On game launch"]] }
+  },
+  addon_vice_city: {
+    ru: { t: "Набор Vice City (Vice City Pack)", d: "Передаёт игре идентификатор дополнения Vice City Pack (9PLVSSH8849X) через DARNER_OWNED при запуске.", imp: [["Store ID", "9PLVSSH8849X"], ["Применение", "При запуске игры"]] },
+    en: { t: "Vice City Pack", d: "Passes the Vice City Pack add-on ID (9PLVSSH8849X) to the game via DARNER_OWNED on launch.", imp: [["Store ID", "9PLVSSH8849X"], ["Applies", "On game launch"]] }
+  },
 };
 
 const I18N = {
@@ -113,7 +121,7 @@ const I18N = {
     "set.console": "Профиль консоли", "grp.image": "Качество изображения", "grp.fg": "Генерация кадров",
     "grp.input": "Задержка ввода", "grp.detail": "Детализация", "grp.effects": "Эффекты",
     "grp.screen": "Экран", "grp.brightness": "Яркость и синхронизация", "grp.controls": "Клавиатура, мышь и TrueKeys",
-    "grp.general": "Общие и камера", "grp.hud": "Интерфейс (HUD)", "grp.launcher": "Лаунчер и путь к игре",
+    "grp.addons": "Дополнительный контент (DLC)", "grp.general": "Общие и камера", "grp.hud": "Интерфейс (HUD)", "grp.launcher": "Лаунчер и путь к игре",
     "grp.xessAdv": "Intel XeSS и рендер", "grp.memory": "Память и драйвер",
     "adv.hint": "Для тонкой настройки и отладки. Значения по умолчанию оптимальны для большинства игроков.",
     "set.gameExe": "Файл игры (game_scarlett_master.exe)", "set.clearOld": "Очистить устаревшие кэши шейдеров",
@@ -138,7 +146,7 @@ const I18N = {
     "set.console": "Console quality", "grp.image": "Image quality", "grp.fg": "Frame generation",
     "grp.input": "Input delay", "grp.detail": "Detail", "grp.effects": "Effects",
     "grp.screen": "Screen", "grp.brightness": "Brightness & Sync", "grp.controls": "Keyboard, Mouse & TrueKeys",
-    "grp.general": "General & Camera", "grp.hud": "HUD", "grp.launcher": "Launcher & Game Path",
+    "grp.addons": "Additional Content (DLC)", "grp.general": "General & Camera", "grp.hud": "HUD", "grp.launcher": "Launcher & Game Path",
     "grp.xessAdv": "Intel XeSS & Rendering", "grp.memory": "Memory & Overrides",
     "adv.hint": "For troubleshooting and testing. The defaults are best for most players.",
     "set.gameExe": "Game executable", "set.clearOld": "Clear obsolete shader caches",
@@ -218,6 +226,10 @@ const SCHEMA = {
       { v: "default", l: "Auto (2.40)" }, { v: "12", l: "12" }, { v: "15", l: "15" }, { v: "18", l: "18" }, { v: "20", l: "20" }
     ]},
   ],
+  "rows-game-addons": [
+    { cfg: true, key: "addon_ultimate", type: "toggle", label: { ru: "Ultimate Edition", en: "Ultimate Edition" } },
+    { cfg: true, key: "addon_vice_city", type: "toggle", label: { ru: "Набор Vice City (Vice City Pack)", en: "Vice City Pack" } },
+  ],
   "rows-game-general": [
     { key: "language", type: "step", label: { ru: "Язык игры", en: "Game language" }, opts: [
       { v: "default", l: "System Default" }, { v: "ru", l: "Русский" }, { v: "en", l: "English" },
@@ -280,7 +292,12 @@ function getVal(item) {
 function setVal(item, val) {
   if (item.cfg) {
     state.config[item.key] = val;
-    invoke("cmd_save_config", { config: state.config }).catch((e) => toast(String(e), "error"));
+    invoke("cmd_save_config", { config: state.config })
+      .then(() => {
+        $("savedIndicator").textContent = lang === "ru" ? "Сохранено ✓" : "Saved ✓";
+        setTimeout(() => ($("savedIndicator").textContent = ""), 1800);
+      })
+      .catch((e) => toast(String(e), "error"));
   } else {
     state.game_settings[item.key] = val;
     state.config.preset_name = "custom";

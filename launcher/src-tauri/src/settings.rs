@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 
 pub const TITLE_ID: &str = "7952987A";
 pub const LAUNCHER_VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const ADDON_ULTIMATE_ID: &str = "9PN4LLBR8RCH";
+pub const ADDON_VICE_CITY_ID: &str = "9PLVSSH8849X";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -20,6 +22,8 @@ pub struct LauncherConfig {
     pub installed_core_version: String,
     pub auto_check_updates: bool,
     pub preset_name: String,
+    pub addon_ultimate: bool,
+    pub addon_vice_city: bool,
 }
 
 impl Default for LauncherConfig {
@@ -36,6 +40,8 @@ impl Default for LauncherConfig {
             installed_core_version: String::new(),
             auto_check_updates: true,
             preset_name: "custom".to_string(),
+            addon_ultimate: false,
+            addon_vice_city: false,
         }
     }
 }
