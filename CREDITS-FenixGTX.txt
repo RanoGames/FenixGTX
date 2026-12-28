@@ -1,4 +1,4 @@
-Fenix GTX Native (v1.2.0) — Credits, Attribution & GPL-3.0 Provenance
+Fenix GTX Native & Launcher (v1.3.0) — Credits, Attribution & GPL-3.0 Provenance
 =====================================================================
 
 Fenix GTX Native & Fenix GTX Launcher are free software licensed under the
@@ -55,10 +55,34 @@ Upstream base and open-source contributions integrated in Fenix GTX Native:
      GitHub Releases SHA-256 auto-updater, and official runtime downloader.
    - Downloads official unmodified runtimes directly from:
      * Intel XeSS SDK v3.0.2 (Intel XeSS License, SHA-256 verified)
-     * AMD FidelityFX SDK v2.4.0 (FSR 3.1.6, MIT, SHA-256 verified)
+     * AMD FidelityFX SDK v2.4.0 (FSR 4.1.2 / 3.1.6, AMD binary licence, SHA-256 verified)
      * Microsoft DirectX 12 Agility SDK 1.620.2 (Microsoft Redistributable)
      * Simple DirectMedia Layer SDL3 3.4.20 (zlib)
      * NVIDIA Streamline SDK 2.14.16 (optional, RTX only, SHA-256 verified)
+
+8. Launcher changes by Fenix GTX, December 2026 (GPL-3.0-or-later)
+   DKSus17/Suspect, the Suspect project, commit eb76851d91bfe86e76d40ff6b5d48f49f12894e4
+   https://github.com/DKSus17/Suspect/blob/eb76851d91bfe86e76d40ff6b5d48f49f12894e4/launcher/NOTICE.md
+   Suspect Launcher is derived from VIctory Bogdy V2.5.0 (GPL-3.0-or-later).
+   Fenix adapts its pagefile, elevate, checks and GPU routines and tests.
+   Reworked for one Native engine, Windows 0.58, Fenix data paths and UI.
+   Its native process tracking, save containers, log scanning, diagnostic
+   privacy and update recovery informed our implementations. See also:
+   - larp-more-better v0.8.1 (ec5b73a, launcher dae869d), v0.9.0,
+     https://github.com/larp-more-better/larp-more-better (GPL-3.0-or-later):
+     elevation, preflight, page file, hardware identification.
+   - Coroq 1.5.1, Copyright (C) 2026 the Coroq contributors, GPL-3.0-or-later
+     https://git.gtahub.st/InternalEXE/coroq (3f3040e2 for Intel microcode,
+     f3e42d5b and related work on retrying upgrades).
+   - TrustNo1/Darner, Polka (https://github.com/polka-port/polka,
+     GPL-3.0-or-later), LarpSandwich Native (MochaMishu) and Clyxly Native
+     (tikD1337) for prior work on launching Native and following progress.
+   - VODKA (skuza-oss/vodka) and recompdev/tequila, for save layout conventions.
+   - Inter, Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter),
+     SIL Open Font License 1.1. See launcher/frontend/assets/Inter-LICENSE.txt.
+   - Original glass FENIX background generated with OpenAI ImageGen.
+   OptiScaler (https://github.com/optiscaler/OptiScaler) is user-supplied.
+   No OptiScaler files or Suspect engine are distributed by this launcher.
 
 No game files or copyrighted assets are included in this repository or its
 releases. Fenix GTX is not affiliated with or endorsed by any game developer

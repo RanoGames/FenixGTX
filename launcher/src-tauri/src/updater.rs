@@ -17,11 +17,11 @@ const SDL3_ZIP_URL: &str =
 
 const XESS_SDK_URL: &str =
     "https://github.com/intel/xess/releases/download/v3.0.2/XeSS_SDK_3.0.2.zip";
-const XESS_SDK_SHA256: &str =
-    "88b8a373f30e33f3558a77a93e634f11b8132fc3047ea1a8edeead32b8471990";
+const XESS_SDK_SHA256: &str = "88b8a373f30e33f3558a77a93e634f11b8132fc3047ea1a8edeead32b8471990";
 
+// AMD FSR SDK v2.4.0. Its signed DX12 upscaler exposes both 4.1.2 and 3.1.6.
 const AMD_FSR_BASE: &str =
-    "https://raw.githubusercontent.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/v2.4.0/Kits/FidelityFX";
+    "https://raw.githubusercontent.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/7539ae8b6568ad29ed78a753404351daf3b5cca7/Kits/FidelityFX";
 const AMD_FSR_FILES: &[(&str, &str, &str)] = &[
     (
         "signedbin/amd_fidelityfx_loader_dx12.dll",
@@ -174,8 +174,7 @@ pub async fn fetch_latest_release(
     let include_beta = channel.eq_ignore_ascii_case("beta");
     let chosen = releases
         .into_iter()
-        .filter(|r| !r.draft && (include_beta || !r.prerelease))
-        .next()
+        .find(|r| !r.draft && (include_beta || !r.prerelease))
         .ok_or_else(|| "No published releases found on GitHub yet".to_string())?;
 
     let find_asset = |pred: &dyn Fn(&str) -> bool| -> (Option<String>, u64) {
@@ -187,7 +186,7 @@ pub async fn fetch_latest_release(
             .unwrap_or((None, 0))
     };
 
-    let (core_url, core_size) = find_asset(&|n| n == "fenix-core.zip" || (n.contains("fenix") && n.ends_with(".zip")));
+    let (core_url, core_size) = find_asset(&|n| n == "fenix-core.zip");
     let (launcher_url, launcher_size) = find_asset(&|n| n == "fenix-launcher.exe");
     let (checksums_url, _) = find_asset(&|n| n == "sha256sums.txt");
 
@@ -232,7 +231,8 @@ async fn download_with_progress(
     }
     let total = resp.content_length().unwrap_or(0);
     let mut stream = resp.bytes_stream();
-    let mut file = File::create(dest).map_err(|e| format!("Cannot create {}: {e}", dest.display()))?;
+    let mut file =
+        File::create(dest).map_err(|e| format!("Cannot create {}: {e}", dest.display()))?;
     let mut hasher = Sha256::new();
     let mut downloaded = 0u64;
     let start = std::time::Instant::now();
@@ -273,8 +273,12 @@ async fn download_with_progress(
 async fn fetch_checksums(url: &str) -> HashMap<String, String> {
     let mut map = HashMap::new();
     let Ok(c) = client() else { return map };
-    let Ok(resp) = c.get(url).send().await else { return map };
-    let Ok(text) = resp.text().await else { return map };
+    let Ok(resp) = c.get(url).send().await else {
+        return map;
+    };
+    let Ok(text) = resp.text().await else {
+        return map;
+    };
     for line in text.lines() {
         let parts: Vec<&str> = line.split_whitespace().collect();
         if parts.len() >= 2 && parts[0].len() == 64 {
@@ -286,9 +290,12 @@ async fn fetch_checksums(url: &str) -> HashMap<String, String> {
 }
 
 fn verify_sha256(actual: &str, expected: Option<&String>, filename: &str) -> Result<(), String> {
-    if let Some(exp) = expected {
-        if !actual.eq_ignore_ascii_case(exp) {
-            return Err(format!("SHA-256 mismatch for {filename}! Expected {exp}, got {actual}"));
+    {
+        let exp = expected.ok_or_else(|| format!("Missing SHA-256 for {filename}"))?;
+        if exp.len() != 64 || !actual.eq_ignore_ascii_case(exp) {
+            return Err(format!(
+                "SHA-256 mismatch for {filename}! Expected {exp}, got {actual}"
+            ));
         }
     }
     Ok(())
@@ -314,19 +321,28 @@ pub async fn install_core_from_release(
     fs::create_dir_all(&tmp_dir).map_err(|e| e.to_string())?;
     let zip_path = tmp_dir.join("fenix-core.zip");
 
-    let actual_sha = download_with_progress(app, "core", "fenix-core.zip", core_url, &zip_path).await?;
-    verify_sha256(&actual_sha, checksums.get("fenix-core.zip"), "fenix-core.zip")?;
+    let actual_sha =
+        download_with_progress(app, "core", "fenix-core.zip", core_url, &zip_path).await?;
+    verify_sha256(
+        &actual_sha,
+        checksums.get("fenix-core.zip"),
+        "fenix-core.zip",
+    )?;
 
     let current_exe = root.join("fenix.exe");
     if current_exe.is_file() {
         let backups = root.join("backups");
         let _ = fs::create_dir_all(&backups);
-        let safe_ver = if old_version.is_empty() { "prev" } else { old_version }
-            .chars()
-            .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
-            .collect::<String>();
+        let safe_ver = if old_version.is_empty() {
+            "prev"
+        } else {
+            old_version
+        }
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+        .collect::<String>();
         let backup_file = backups.join(format!("fenix-{safe_ver}.exe"));
-        let _ = fs::copy(&current_exe, &backup_file);
+        fs::copy(&current_exe, &backup_file).map_err(|e| format!("Core backup: {e}"))?;
     }
 
     let file = File::open(&zip_path).map_err(|e| e.to_string())?;
@@ -341,7 +357,11 @@ pub async fn install_core_from_release(
             continue;
         }
         let target = root.join(&rel);
-        if rel.to_string_lossy().replace('\\', "/").ends_with("cache/pipelines/pc/drawn.bin") {
+        if rel
+            .to_string_lossy()
+            .replace('\\', "/")
+            .ends_with("cache/pipelines/pc/drawn.bin")
+        {
             if let Ok(meta) = fs::metadata(&target) {
                 if meta.len() >= entry.size() {
                     continue;
@@ -356,12 +376,15 @@ pub async fn install_core_from_release(
             let mut out = File::create(&part).map_err(|e| e.to_string())?;
             io::copy(&mut entry, &mut out).map_err(|e| e.to_string())?;
         }
-        let _ = fs::remove_file(&target);
-        fs::rename(&part, &target).map_err(|e| format!("Cannot update {}: {e}", target.display()))?;
+        crate::selfupdate::retry(|| fs::rename(&part, &target))
+            .map_err(|e| format!("Cannot update {}: {e}", target.display()))?;
     }
 
     let _ = fs::remove_dir_all(&tmp_dir);
-    Ok(format!("Installed Fenix Core {} (SHA-256 verified)", release.tag_name))
+    Ok(format!(
+        "Installed Fenix Core {} (SHA-256 verified)",
+        release.tag_name
+    ))
 }
 
 pub async fn install_launcher_self_update(
@@ -380,41 +403,21 @@ pub async fn install_launcher_self_update(
     };
 
     let new_exe = root.join("fenix-launcher.new.exe");
-    let actual_sha =
-        download_with_progress(app, "launcher", "fenix-launcher.exe", launcher_url, &new_exe).await?;
-    verify_sha256(&actual_sha, checksums.get("fenix-launcher.exe"), "fenix-launcher.exe")?;
+    let actual_sha = download_with_progress(
+        app,
+        "launcher",
+        "fenix-launcher.exe",
+        launcher_url,
+        &new_exe,
+    )
+    .await?;
+    verify_sha256(
+        &actual_sha,
+        checksums.get("fenix-launcher.exe"),
+        "fenix-launcher.exe",
+    )?;
 
-    let current_exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let pid = std::process::id();
-    let updater_bat = root.join(".fenix-self-update.cmd");
-    let script = format!(
-        "@echo off\r\n\
-         :wait\r\n\
-         tasklist /FI \"PID eq {pid}\" 2>NUL | find \"{pid}\" >NUL\r\n\
-         if not errorlevel 1 (\r\n\
-           timeout /t 1 /nobreak >NUL\r\n\
-           goto wait\r\n\
-         )\r\n\
-         move /Y \"{new_path}\" \"{cur_path}\" >NUL\r\n\
-         start \"\" \"{cur_path}\"\r\n\
-         del \"%~f0\"\r\n",
-        pid = pid,
-        new_path = new_exe.display(),
-        cur_path = current_exe.display()
-    );
-    fs::write(&updater_bat, script).map_err(|e| e.to_string())?;
-
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        std::process::Command::new("cmd")
-            .args(["/C", &updater_bat.to_string_lossy()])
-            .creation_flags(CREATE_NO_WINDOW)
-            .spawn()
-            .map_err(|e| format!("Failed to spawn updater script: {e}"))?;
-    }
-
+    crate::selfupdate::install(&new_exe)?;
     app.exit(0);
     Ok("Restarting launcher...".to_string())
 }
@@ -426,9 +429,18 @@ pub fn get_runtime_status(root: &Path, installed_core_ver: &str) -> Vec<RuntimeI
     let xess_ok = root.join("xess").join("libxess.dll").is_file()
         && root.join("xess").join("libxess_fg.dll").is_file()
         && root.join("xess").join("libxell.dll").is_file();
-    let fsr_ok = root.join("fsr").join("amd_fidelityfx_loader_dx12.dll").is_file()
-        && root.join("fsr").join("amd_fidelityfx_upscaler_dx12.dll").is_file()
-        && root.join("fsr").join("amd_fidelityfx_framegeneration_dx12.dll").is_file();
+    let fsr_ok = root
+        .join("fsr")
+        .join("amd_fidelityfx_loader_dx12.dll")
+        .is_file()
+        && root
+            .join("fsr")
+            .join("amd_fidelityfx_upscaler_dx12.dll")
+            .is_file()
+        && root
+            .join("fsr")
+            .join("amd_fidelityfx_framegeneration_dx12.dll")
+            .is_file();
     let dlss_ok = root.join("dlss").join("nvngx_dlss.dll").is_file()
         || root.join("nvidia-sdk").join("nvngx_dlss.dll").is_file();
 
@@ -475,11 +487,11 @@ pub fn get_runtime_status(root: &Path, installed_core_ver: &str) -> Vec<RuntimeI
         },
         RuntimeItem {
             id: "fsr".into(),
-            name: "AMD FidelityFX 2.4.0 (FSR 3.1.6)".into(),
-            version: "3.1.6".into(),
+            name: "AMD FidelityFX 2.4.0 (FSR 4.1.2 / 3.1.6)".into(),
+            version: "4.1.2 / 3.1.6".into(),
             required: true,
             installed: fsr_ok,
-            detail: "FSR upscaling and 2x frame generation.".into(),
+            detail: "FSR 4.1.2 on supported GPUs, 3.1.6 fallback.".into(),
             missing_hint: if fsr_ok { String::new() } else { "Missing: fsr/amd_fidelityfx_*.dll".into() },
         },
         RuntimeItem {
@@ -512,15 +524,18 @@ pub async fn install_runtime_by_id(
         }
         "xess" => {
             let zip_file = tmp_dir.join("xess_sdk.zip");
-            let sha = download_with_progress(app, "xess", "Intel XeSS 3.0.2", XESS_SDK_URL, &zip_file).await?;
+            let sha =
+                download_with_progress(app, "xess", "Intel XeSS 3.0.2", XESS_SDK_URL, &zip_file)
+                    .await?;
             if !sha.eq_ignore_ascii_case(XESS_SDK_SHA256) {
                 return Err("SHA-256 mismatch for Intel XeSS 3.0.2 SDK".into());
             }
             let xess_dir = root.join("xess");
             fs::create_dir_all(&xess_dir).map_err(|e| e.to_string())?;
-            let mut archive = zip::ZipArchive::new(File::open(&zip_file).map_err(|e| e.to_string())?)
-                .map_err(|e| e.to_string())?;
-            let mut got_main = false;
+            let mut archive =
+                zip::ZipArchive::new(File::open(&zip_file).map_err(|e| e.to_string())?)
+                    .map_err(|e| e.to_string())?;
+            let mut found = std::collections::HashSet::new();
             for i in 0..archive.len() {
                 let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
                 if entry.is_dir() {
@@ -531,19 +546,28 @@ pub async fn install_runtime_by_id(
                     .file_name()
                     .and_then(|n| n.to_str())
                     .unwrap_or("");
-                if matches!(fname, "libxess.dll" | "libxell.dll" | "libxess_fg.dll" | "license.txt")
-                    && (lower.starts_with("bin/") || lower.contains("/bin/") || fname == "license.txt")
+                if matches!(
+                    fname,
+                    "libxess.dll" | "libxell.dll" | "libxess_fg.dll" | "license.txt"
+                ) && (lower.starts_with("bin/")
+                    || lower.contains("/bin/")
+                    || fname == "license.txt")
                 {
-                    let out_name = if fname == "license.txt" { "LICENSE.txt" } else { fname };
-                    let mut out = File::create(xess_dir.join(out_name)).map_err(|e| e.to_string())?;
+                    let out_name = if fname == "license.txt" {
+                        "LICENSE.txt"
+                    } else {
+                        fname
+                    };
+                    let mut out =
+                        File::create(xess_dir.join(out_name)).map_err(|e| e.to_string())?;
                     io::copy(&mut entry, &mut out).map_err(|e| e.to_string())?;
-                    if fname == "libxess.dll" {
-                        got_main = true;
+                    if fname.ends_with(".dll") {
+                        found.insert(fname.to_owned());
                     }
                 }
             }
-            if !got_main {
-                return Err("libxess.dll not found inside XeSS_SDK_3.0.2.zip".into());
+            if found.len() != 3 {
+                return Err("XeSS DLLs missing inside XeSS_SDK_3.0.2.zip".into());
             }
             Ok("Intel XeSS 3.0.2 installed & verified (SHA-256)".into())
         }
@@ -552,18 +576,33 @@ pub async fn install_runtime_by_id(
             fs::create_dir_all(&fsr_dir).map_err(|e| e.to_string())?;
             for (rel_url, out_name, expected_sha) in AMD_FSR_FILES {
                 let url = format!("{AMD_FSR_BASE}/{rel_url}");
-                let dest = fsr_dir.join(out_name);
+                let dest = tmp_dir.join(out_name);
                 let sha = download_with_progress(app, "fsr", out_name, &url, &dest).await?;
                 if !sha.eq_ignore_ascii_case(expected_sha) {
                     let _ = fs::remove_file(&dest);
                     return Err(format!("SHA-256 mismatch for {out_name}"));
                 }
             }
-            Ok("AMD FSR 3.1.6 installed & verified (SHA-256)".into())
+            for (_, name, _) in AMD_FSR_FILES {
+                crate::selfupdate::retry(|| fs::rename(tmp_dir.join(name), fsr_dir.join(name)))
+                    .map_err(|e| e.to_string())?;
+            }
+            Ok("AMD FSR 4.1.2 / 3.1.6 installed & verified (SHA-256)".into())
         }
         "d3d12" => {
             let nupkg = tmp_dir.join("d3d12.nupkg");
-            download_with_progress(app, "d3d12", "D3D12 Agility SDK 1.620.2", D3D12_NUPKG_URL, &nupkg).await?;
+            if download_with_progress(
+                app,
+                "d3d12",
+                "D3D12 Agility SDK 1.620.2",
+                D3D12_NUPKG_URL,
+                &nupkg,
+            )
+            .await?
+                != "70489669c2bbeaf318b62d72b0ac3e753d521387bfc848c9763791c4e920bfcc"
+            {
+                return Err("SHA-256 mismatch: D3D12".into());
+            }
             let d3d_dir = root.join("D3D12");
             fs::create_dir_all(&d3d_dir).map_err(|e| e.to_string())?;
             let mut archive = zip::ZipArchive::new(File::open(&nupkg).map_err(|e| e.to_string())?)
@@ -573,10 +612,13 @@ pub async fn install_runtime_by_id(
                 let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
                 let name = entry.name().replace('\\', "/");
                 if name.ends_with("bin/x64/D3D12Core.dll") {
-                    let mut out = File::create(d3d_dir.join("D3D12Core.dll")).map_err(|e| e.to_string())?;
+                    let mut out =
+                        File::create(d3d_dir.join("D3D12Core.dll")).map_err(|e| e.to_string())?;
                     io::copy(&mut entry, &mut out).map_err(|e| e.to_string())?;
                     extracted = true;
-                } else if name.eq_ignore_ascii_case("LICENSE.txt") || name.eq_ignore_ascii_case("LICENSE-CODE.txt") {
+                } else if name.eq_ignore_ascii_case("LICENSE.txt")
+                    || name.eq_ignore_ascii_case("LICENSE-CODE.txt")
+                {
                     let fname = Path::new(&name).file_name().unwrap();
                     let mut out = File::create(d3d_dir.join(fname)).map_err(|e| e.to_string())?;
                     let _ = io::copy(&mut entry, &mut out);
@@ -589,9 +631,14 @@ pub async fn install_runtime_by_id(
         }
         "sdl3" => {
             let zip_file = tmp_dir.join("sdl3.zip");
-            download_with_progress(app, "sdl3", "SDL3 3.4.20", SDL3_ZIP_URL, &zip_file).await?;
-            let mut archive = zip::ZipArchive::new(File::open(&zip_file).map_err(|e| e.to_string())?)
-                .map_err(|e| e.to_string())?;
+            if download_with_progress(app, "sdl3", "SDL3 3.4.20", SDL3_ZIP_URL, &zip_file).await?
+                != "368bed8b24e44ad9ea372990814f2343fcfb9e468abb7f8f4a3bc146c7304752"
+            {
+                return Err("SHA-256 mismatch: SDL3".into());
+            }
+            let mut archive =
+                zip::ZipArchive::new(File::open(&zip_file).map_err(|e| e.to_string())?)
+                    .map_err(|e| e.to_string())?;
             let mut extracted = false;
             for i in 0..archive.len() {
                 let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
@@ -609,17 +656,29 @@ pub async fn install_runtime_by_id(
         }
         "dlss" => {
             let zip_file = tmp_dir.join("streamline.zip");
-            let sha = download_with_progress(app, "dlss", "NVIDIA Streamline & DLSS", NV_STREAMLINE_URL, &zip_file).await?;
+            let sha = download_with_progress(
+                app,
+                "dlss",
+                "NVIDIA Streamline & DLSS",
+                NV_STREAMLINE_URL,
+                &zip_file,
+            )
+            .await?;
             if !sha.eq_ignore_ascii_case(NV_STREAMLINE_SHA256) {
                 return Err("SHA-256 mismatch for NVIDIA Streamline SDK".into());
             }
             let dlss_dir = root.join("dlss");
             fs::create_dir_all(&dlss_dir).map_err(|e| e.to_string())?;
-            let mut archive = zip::ZipArchive::new(File::open(&zip_file).map_err(|e| e.to_string())?)
-                .map_err(|e| e.to_string())?;
+            let mut archive =
+                zip::ZipArchive::new(File::open(&zip_file).map_err(|e| e.to_string())?)
+                    .map_err(|e| e.to_string())?;
             for (src_name, dst_name) in NV_STREAMLINE_ENTRIES {
-                if let Ok(mut entry) = archive.by_name(src_name) {
-                    let mut out = File::create(dlss_dir.join(dst_name)).map_err(|e| e.to_string())?;
+                {
+                    let mut entry = archive
+                        .by_name(src_name)
+                        .map_err(|e| format!("{src_name}: {e}"))?;
+                    let mut out =
+                        File::create(dlss_dir.join(dst_name)).map_err(|e| e.to_string())?;
                     io::copy(&mut entry, &mut out).map_err(|e| e.to_string())?;
                 }
             }
@@ -630,4 +689,20 @@ pub async fn install_runtime_by_id(
 
     let _ = fs::remove_dir_all(&tmp_dir);
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn old_launchers_can_upgrade() {
+        for tag in ["v1.2.1", "v1.2.2"] {
+            assert!(is_newer(tag, env!("CARGO_PKG_VERSION")))
+        }
+    }
+    #[test]
+    fn reject_missing_or_wrong_hash() {
+        assert!(verify_sha256("abc", None, "core").is_err());
+        assert!(verify_sha256("abc", Some(&"def".to_owned()), "core").is_err());
+    }
 }

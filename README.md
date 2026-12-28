@@ -2,7 +2,7 @@
   <img src="assets/fenix-logo.png" alt="Fenix GTX Logo" width="140" />
 </p>
 
-<h1 align="center">🔥 Fenix GTX Native & Launcher (v1.2.2)</h1>
+<h1 align="center">🔥 Fenix GTX Native & Launcher (v1.3.0)</h1>
 
 <p align="center">
   <a href="https://t.me/fenixgtx"><img src="https://img.shields.io/badge/Telegram-@fenixgtx-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram @fenixgtx" /></a>
@@ -11,8 +11,8 @@
 </p>
 
 <p align="center">
-  <strong>Оптимизированный нативный PC-рендер (Intel XeSS-SR 3.0.2 + Intel XeSS-FG 1.3.1 + XeLL 1.3.2 + AMD FSR 3.1.6 + обязательная предкомпиляция шейдеров) и автообновляемый лаунчер для «Шестёрочки» на видеокартах 6 ГБ VRAM / без DXR 1.1 (GTX 1660 / 1660 SUPER / 1660 Ti / GTX 10xx и выше) — без ухудшения графики.</strong><br/>
-  <em>Optimized Native PC renderer (native Intel XeSS-SR 3.0.2 + Intel XeSS-FG 1.3.1 + XeLL 1.3.2 + AMD FSR 3.1.6 + mandatory 100% pre-play shader compilation) & self-updating desktop launcher for Shesterochka on 6 GB VRAM / non-DXR 1.1 GPUs — with zero visual degradation.</em>
+  <strong>Оптимизированный нативный PC-рендер (Intel XeSS-SR 3.0.2 + Intel XeSS-FG 1.3.1 + XeLL 1.3.2 + AMD FSR 4.1.2 / 3.1.6 + обязательная предкомпиляция шейдеров) и автообновляемый лаунчер для «Шестёрочки» на видеокартах 6 ГБ VRAM / без DXR 1.1 (GTX 1660 / 1660 SUPER / 1660 Ti / GTX 10xx и выше) — без ухудшения графики.</strong><br/>
+  <em>Optimized Native PC renderer (native Intel XeSS-SR 3.0.2 + Intel XeSS-FG 1.3.1 + XeLL 1.3.2 + AMD FSR 4.1.2 / 3.1.6 + mandatory 100% pre-play shader compilation) & self-updating desktop launcher for Shesterochka on 6 GB VRAM / non-DXR 1.1 GPUs — with zero visual degradation.</em>
 </p>
 
 <p align="center">
@@ -20,6 +20,18 @@
 </p>
 
 ---
+
+## Лаунчер 1.3.0 · Fenix GTX
+
+- **F9 в игре** переключает три состояния. Первое нажатие открывает компактный блок, второе — подробный, третье скрывает оверлей. По умолчанию при старте он скрыт. В «Настройки → Лаунчер» можно выбрать вид при запуске, угол основного монитора и непрозрачность 45–65 %. Отдельное прозрачное окно пропускает клики. Для него рекомендуется оконный режим без рамки. Лаунчер должен оставаться запущенным, при закрытии во время игры он сворачивается.
+- **Показатели** берутся из `logs/*-native.log`, DXGI, системных счётчиков и NVML. Ядро пишет замеры примерно раз в 5 секунд. Итоговый FPS с FG появляется только при наличии измерения. Красные точки показывают интервалы с пиком более 100 мс. Число таких задержек в сводке — нижняя оценка, если журнал содержит только максимумы. Предупреждение RAM относится к текстурным кучам вне видеокарты. Температура доступна при поддержке NVML.
+- **Система → Состояние** проверяет пять файлов игры, размер `ttdb_graphics.ttpf` для версии 1.0.2.1, возможности D3D12, микрокод Intel и лимит выделенной памяти (минимум 18 ГиБ, цель 24 ГиБ). При нехватке памяти можно подтвердить изменение подкачки системного диска через UAC. Текущие параметры сохранятся в `backups/page-file-before.txt`. Нужна перезагрузка Windows.
+- **Система → Рантаймы** использует [AMD FSR SDK 2.4.0](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/releases/tag/v2.4.0). Версию апскейлера определяют видеокарта и драйвер. FSR 4.1.2 доступен на поддерживаемых AMD, для GTX используется 3.1.6. Для OptiScaler самостоятельно поместите `dxgi.dll` и `OptiScaler.ini` в `native/`. Лаунчер переключает расширение `.disabled` и меняет `[Menu] ShortcutKey` (Insert, Home, F8, F12). При наличии сразу двух вариантов DLL файлы остаются без изменений.
+- **Сохранения** хранят до 10 автоматических ZIP в `backups/saves`. Копия создаётся при изменении данных после выхода с учётом перезапуска F1. Перед восстановлением и импортом текущие данные сохраняются отдельно. Для импорта выберите ZIP или папку сохранений, в том числе VODKA, с контейнерами `SARC0001~…`. Ограничения — 256 МиБ, 10 000 записей. Ссылки и небезопасные пути отклоняются.
+- **Система → Логи** показывает последнюю сессию. «Собрать отчёт (ZIP)» сохраняет в `logs/` обезличенные показатели системы, замеры и известные ошибки. Проверьте архив и отправьте его [@fenixgtx](https://t.me/fenixgtx) самостоятельно. Автоотправки нет.
+- **Обновление** с v1.2.1 и v1.2.2 идёт через прежние `fenix-launcher.exe`, `fenix-core.zip` и `SHA256SUMS.txt`. В 1.3.0 обязательны контрольные суммы. При ошибке запуска новой версии лаунчер восстанавливает предыдущий EXE. Ядро осталось прежним.
+
+**English** — Press **F9** in game to cycle compact → detailed → hidden. Set opacity, corner and startup mode under Settings → Launcher. The transparent overlay works best in borderless windowed mode. System → Health checks files, memory and D3D12. Runtimes manages official AMD FSR 4.1.2 / 3.1.6 and your own OptiScaler. Saves keeps ten automatic backups and imports ZIPs or folders. Logs shows frame times and creates a local, sanitized ZIP for manual sharing.
 
 ## 📊 Бенчмарки «Шестёрочки» (`DARNER_SCENE`, GTX 1660 SUPER 6 ГБ + i5-10600KF, 1080p, Balanced `1112×624`, Series S)
 
@@ -41,7 +53,7 @@
 
 ---
 
-## ✨ Возможности v1.2.2
+## ✨ Возможности v1.3.0
 
 ### `fenix.exe` (Native Intel XeSS-SR 3.0.2 + XeSS-FG 1.3.1 + XeLL 1.3.2 + Mandatory Precompile)
 - **Нативный генератор кадров Intel XeSS-FG 1.3.1 (`libxess_fg.dll`) + XeLL 1.3.2 (`libxell.dll`) без артефактов (`frame_generator = xess`)**:
@@ -55,22 +67,21 @@
   - Обнулён допуск `LITTLE` и включён `created.bin` в проверку готовности — любые новые пайплайны докомпилируются за пару секунд до входа в игру.
 - **Нативный Intel XeSS-SR 3.0.2 (`upscaler = xess`)** + **анти-фриз стек для 6 ГБ VRAM и ПК без Resizable BAR** (`set_beside(true)`, неблокирующий `CreateHeap`, ускоренный `Carrier`, пропуск 1 013 мёртвых RT-шейдеров без DXR 1.1, встроенный `usual.bin` + `drawn.bin`).
 
-### `fenix-launcher.exe` v1.2.2 (Tauri 2 + WebView2, RU / EN)
+### `fenix-launcher.exe` v1.3.0 (Tauri 2 + WebView2, RU / EN)
 - **Переключатели DLC (`Настройки → Игра → Дополнительный контент (DLC)`):** тумблеры **Ultimate Edition** (`9PN4LLBR8RCH`) и **Набор Vice City / Vice City Pack** (`9PLVSSH8849X`), передаваемые в `fenix.exe` через `DARNER_OWNED` (как в VODKA, с сохранением настроек F1-меню).
 - **Единое обновление в 1 клик (`↓ Обновить до vX.Y.Z`)**: одна кнопка сама обновляет и `fenix.exe` (+ `drawn.bin`), и недостающие DLL Intel XeSS 3.0.2, и сам `fenix-launcher.exe` с проверкой SHA-256 и автоперезапуском.
 - **Выбор генератора кадров `XeSS-FG` (Intel XeSS-FG 1.3 + XeLL)** в пресете `Balanced` и настройках графики, автоматическая проверка всех 3 DLL (`libxess.dll`, `libxess_fg.dll`, `libxell.dll`).
 - **Кнопка Telegram-канала [`@fenixgtx`](https://t.me/fenixgtx)** в верхней панели и разделе «Помощь».
 - **Обязательная предкомпиляция без кнопки обхода** + канонизация пути запуска (защита кэша `D3DSCache`).
-- **Менеджер рантаймов с проверкой SHA-256** (Intel XeSS 3.0.2 SDK, AMD FSR 3.1.6, D3D12 1.620.2, SDL3 3.4.20, DLSS) и автообновление с GitHub Releases.
+- **Менеджер рантаймов с проверкой SHA-256** (Intel XeSS 3.0.2 SDK, AMD FSR 4.1.2 / 3.1.6, D3D12 1.620.2, SDL3 3.4.20, DLSS) и автообновление с GitHub Releases.
 
 ---
 
 ## 🚀 Быстрый старт / Quick Start
 
-1. Скачай **`fenix-launcher.exe`** из [последнего релиза](https://github.com/Sagzhan6213/FenixGTX/releases/latest) и положи в чистую папку на SSD без кириллицы (например, `D:\Games\FenixGTX\`).  
-   *(Если в папке раньше лежал OptiScaler `dxgi.dll` — удали его, иначе он перехватывает DXGI и вызывает фризы/артефакты!)*
+1. Скачай **`fenix-launcher.exe`** из [последнего релиза](https://github.com/Sagzhan6213/FenixGTX/releases/latest) и положи в чистую папку на SSD без кириллицы (например, `D:\Games\FenixGTX\`).
 2. Запусти **`fenix-launcher.exe`** (подписывайся на [**Telegram @fenixgtx**](https://t.me/fenixgtx) за новостями и сборками!).
-3. На вкладке **СИСТЕМА / SYSTEM** нажми **«Установить всё»** — лаунчер скачает `fenix-core.zip` (`fenix.exe` + `drawn.bin`), **Intel XeSS 3.0.2** (`libxess.dll`, `libxess_fg.dll`, `libxell.dll`), **AMD FSR 3.1.6**, **D3D12 1.620.2** и **SDL3** с проверкой SHA-256.
+3. На вкладке **СИСТЕМА / SYSTEM** нажми **«Установить всё»** — лаунчер скачает `fenix-core.zip` (`fenix.exe` + `drawn.bin`), **Intel XeSS 3.0.2** (`libxess.dll`, `libxess_fg.dll`, `libxell.dll`), **AMD FSR 4.1.2 / 3.1.6**, **D3D12 1.620.2** и **SDL3** с проверкой SHA-256.
 4. Укажи путь к `game_scarlett_master.exe`.
 5. **Обязательно для NVIDIA:** нажми один раз **«NVIDIA Driver Profile (2048 MiB)»** (с запросом UAC) — это увеличит кэш шейдеров драйвера с 256 МиБ до 2048 МиБ и уберёт фоновую перекомпиляцию!
 6. На вкладке **НАСТРОЙКИ / SETTINGS** выбери пресет **Balanced** (**Intel XeSS Balanced + XeSS-FG 2× + XeLL**) или настрой вручную — и жми **`▶ PLAY`**!
@@ -83,6 +94,7 @@
 - **Лаунчер:**
   ```powershell
   cd launcher\src-tauri
+  cargo test
   cargo build --release
   ```
 - **Ядро `fenix.exe`:** применить патч `patches/fenix-native.patch` и файлы из `patches/extra/` поверх `TrustNo1/Darner` (`b71ed85`), положить `assets/fenix.ico` в `apps/darner/darner.ico` и запустить `build-native.bat` с `DARNER_BUILD=v1.2.0`, `DARNER_BUILD_ID=v1.2.0`, `DARNER_NATIVE_LIST=...`, `DARNER_NATIVE_USUAL=...`.

@@ -22,6 +22,10 @@ pub struct LauncherConfig {
     pub installed_core_version: String,
     pub auto_check_updates: bool,
     pub preset_name: String,
+    pub overlay: bool,
+    pub expanded: bool,
+    pub corner: String,
+    pub opacity: u8,
     pub addon_ultimate: bool,
     pub addon_vice_city: bool,
 }
@@ -40,6 +44,10 @@ impl Default for LauncherConfig {
             installed_core_version: String::new(),
             auto_check_updates: true,
             preset_name: "custom".to_string(),
+            overlay: false,
+            expanded: false,
+            corner: "tl".into(),
+            opacity: 56,
             addon_ultimate: false,
             addon_vice_city: false,
         }
@@ -289,7 +297,11 @@ pub fn read_game_settings(root: &Path) -> GameSettings {
     let mut map = HashMap::new();
     for raw_line in content.lines() {
         let line = raw_line.trim();
-        if line.is_empty() || line.starts_with(';') || line.starts_with('#') || line.starts_with('[') {
+        if line.is_empty()
+            || line.starts_with(';')
+            || line.starts_with('#')
+            || line.starts_with('[')
+        {
             continue;
         }
         if let Some((k, v)) = line.split_once('=') {
@@ -298,27 +310,69 @@ pub fn read_game_settings(root: &Path) -> GameSettings {
     }
     let mut out = GameSettings::performance_preset();
     let get = |k: &str| map.get(k).cloned();
-    if let Some(v) = get("resolution") { out.resolution = v; }
-    if let Some(v) = get("frame_rate") { out.frame_rate = v; }
-    if let Some(v) = get("upscaler") { out.upscaler = v; }
-    if let Some(v) = get("upscaler_mode") { out.upscaler_mode = v; }
-    if let Some(v) = get("upscaler_sharpening") { out.upscaler_sharpening = v; }
-    if let Some(v) = get("frame_generation") { out.frame_generation = v; }
-    if let Some(v) = get("frame_generator") { out.frame_generator = v; }
-    if let Some(v) = get("reflex") { out.reflex = v; }
-    if let Some(v) = get("texture_detail") { out.texture_detail = v; }
-    if let Some(v) = get("nvapi_cvv") { out.nvapi_cvv = v; }
-    if let Some(v) = get("draw_distance") { out.draw_distance = v; }
-    if let Some(v) = get("crowd_density") { out.crowd_density = v; }
-    if let Some(v) = get("traffic_density") { out.traffic_density = v; }
-    if let Some(v) = get("motion_blur") { out.motion_blur = v; }
-    if let Some(v) = get("gamma") { out.gamma = v; }
-    if let Some(v) = get("sync_interval") { out.sync_interval = v; }
-    if let Some(v) = get("first_person") { out.first_person = v; }
-    if let Some(v) = get("exposure") { out.exposure = v; }
-    if let Some(v) = get("hud_placement") { out.hud_placement = v; }
-    if let Some(v) = get("hud_scale") { out.hud_scale = v; }
-    if let Some(v) = get("language") { out.language = v; }
+    if let Some(v) = get("resolution") {
+        out.resolution = v;
+    }
+    if let Some(v) = get("frame_rate") {
+        out.frame_rate = v;
+    }
+    if let Some(v) = get("upscaler") {
+        out.upscaler = v;
+    }
+    if let Some(v) = get("upscaler_mode") {
+        out.upscaler_mode = v;
+    }
+    if let Some(v) = get("upscaler_sharpening") {
+        out.upscaler_sharpening = v;
+    }
+    if let Some(v) = get("frame_generation") {
+        out.frame_generation = v;
+    }
+    if let Some(v) = get("frame_generator") {
+        out.frame_generator = v;
+    }
+    if let Some(v) = get("reflex") {
+        out.reflex = v;
+    }
+    if let Some(v) = get("texture_detail") {
+        out.texture_detail = v;
+    }
+    if let Some(v) = get("nvapi_cvv") {
+        out.nvapi_cvv = v;
+    }
+    if let Some(v) = get("draw_distance") {
+        out.draw_distance = v;
+    }
+    if let Some(v) = get("crowd_density") {
+        out.crowd_density = v;
+    }
+    if let Some(v) = get("traffic_density") {
+        out.traffic_density = v;
+    }
+    if let Some(v) = get("motion_blur") {
+        out.motion_blur = v;
+    }
+    if let Some(v) = get("gamma") {
+        out.gamma = v;
+    }
+    if let Some(v) = get("sync_interval") {
+        out.sync_interval = v;
+    }
+    if let Some(v) = get("first_person") {
+        out.first_person = v;
+    }
+    if let Some(v) = get("exposure") {
+        out.exposure = v;
+    }
+    if let Some(v) = get("hud_placement") {
+        out.hud_placement = v;
+    }
+    if let Some(v) = get("hud_scale") {
+        out.hud_scale = v;
+    }
+    if let Some(v) = get("language") {
+        out.language = v;
+    }
     out
 }
 
@@ -391,4 +445,40 @@ pub fn save_game_settings(root: &Path, settings: &GameSettings) -> Result<(), St
     let mut final_text = lines.join("\r\n");
     final_text.push_str("\r\n");
     fs::write(&path, final_text).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn legacy_config_and_f1() {
+        let root = tempfile::tempdir().unwrap();
+        let p = settings_ini_path(root.path());
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(
+            &p,
+            "[picture]\nupscaler = xess\n[menu]\nperf_overlay = mini\n",
+        )
+        .unwrap();
+        let mut c: LauncherConfig = serde_json::from_str(r#"{"addon_ultimate":true}"#).unwrap();
+        assert_eq!(c.opacity, 56);
+        assert!(!c.overlay && c.addon_ultimate);
+        c.addon_vice_city = true;
+        let before = fs::read(&p).unwrap();
+        save_launcher_config(root.path(), &c).unwrap();
+        assert_eq!(before, fs::read(&p).unwrap());
+    }
+    #[test]
+    fn balanced() {
+        let s = GameSettings::balanced_preset();
+        assert_eq!(
+            (
+                s.upscaler.as_str(),
+                s.upscaler_mode.as_str(),
+                s.frame_generator.as_str(),
+                s.frame_generation.as_str()
+            ),
+            ("xess", "balanced", "xess", "2x")
+        )
+    }
 }

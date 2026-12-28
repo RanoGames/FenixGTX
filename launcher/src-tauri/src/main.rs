@@ -1,6 +1,17 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod checks;
+mod elevate;
 mod hardware;
+mod logscan;
+mod native;
+mod optiscaler;
+mod overlay;
+mod pagefile;
+mod redact;
+mod report;
+mod saves;
+mod selfupdate;
 mod settings;
 mod updater;
 
@@ -11,10 +22,10 @@ use settings::{
     GameSettings, LauncherConfig, LAUNCHER_VERSION, TITLE_ID,
 };
 use std::fs::{self, File};
-use std::io::{self, Read};
+use std::io::Read;
 use std::path::Path;
 use std::process::Command;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 use updater::{
     fetch_latest_release, get_runtime_status, install_core_from_release,
     install_launcher_self_update, install_runtime_by_id, ReleaseInfo, RuntimeItem, GITHUB_REPO,
@@ -51,10 +62,13 @@ struct AppStateSnapshot {
     config: LauncherConfig,
     game_settings: GameSettings,
     hardware: HardwareInfo,
+    checks: checks::Checks,
     runtimes: Vec<RuntimeItem>,
     cache_stats: CacheStats,
     backups: Vec<String>,
     saves: Vec<FileEntry>,
+    snapshots: Vec<String>,
+    opti: Option<optiscaler::State>,
     mods: Vec<FileEntry>,
     logs: Vec<FileEntry>,
 }
@@ -89,10 +103,14 @@ fn list_entries(dir: &Path, max: usize) -> Vec<FileEntry> {
 
 fn compute_cache_stats(root: &Path) -> CacheStats {
     let mb = |p: std::path::PathBuf| {
-        fs::metadata(p).map(|m| (m.len() as f64) / (1024.0 * 1024.0)).unwrap_or(0.0)
+        fs::metadata(p)
+            .map(|m| (m.len() as f64) / (1024.0 * 1024.0))
+            .unwrap_or(0.0)
     };
     let kb = |p: std::path::PathBuf| {
-        fs::metadata(p).map(|m| (m.len() as f64) / 1024.0).unwrap_or(0.0)
+        fs::metadata(p)
+            .map(|m| (m.len() as f64) / 1024.0)
+            .unwrap_or(0.0)
     };
     let logs_count = fs::read_dir(root.join("logs"))
         .map(|rd| rd.filter_map(Result::ok).count())
@@ -101,8 +119,22 @@ fn compute_cache_stats(root: &Path) -> CacheStats {
     CacheStats {
         render_pack_mb: (mb(root.join("native").join("render.pack")) * 10.0).round() / 10.0,
         render_pack_skip_ok: root.join("native").join("render.pack.skip").is_file(),
-        pipelines_bin_mb: (mb(root.join("cache").join("pipelines").join("pc").join("pipelines.bin")) * 10.0).round() / 10.0,
-        drawn_bin_kb: (kb(root.join("cache").join("pipelines").join("pc").join("drawn.bin")) * 10.0).round() / 10.0,
+        pipelines_bin_mb: (mb(root
+            .join("cache")
+            .join("pipelines")
+            .join("pc")
+            .join("pipelines.bin"))
+            * 10.0)
+            .round()
+            / 10.0,
+        drawn_bin_kb: (kb(root
+            .join("cache")
+            .join("pipelines")
+            .join("pc")
+            .join("drawn.bin"))
+            * 10.0)
+            .round()
+            / 10.0,
         logs_count,
     }
 }
@@ -138,6 +170,7 @@ fn get_state() -> AppStateSnapshot {
         launcher_version: format!("v{LAUNCHER_VERSION}"),
         github_repo: GITHUB_REPO.to_string(),
         base_dir: root.to_string_lossy().to_string(),
+        checks: checks::inspect(Path::new(&config.game_exe)),
         config,
         game_settings,
         hardware,
@@ -145,6 +178,8 @@ fn get_state() -> AppStateSnapshot {
         cache_stats,
         backups,
         saves,
+        snapshots: saves::list(&root),
+        opti: optiscaler::detect(&root),
         mods,
         logs,
     }
@@ -157,11 +192,13 @@ fn cmd_save_config(config: LauncherConfig) -> Result<(), String> {
 
 #[tauri::command]
 fn cmd_save_game_settings(game_settings: GameSettings) -> Result<(), String> {
+    let _lock = native::exclusive(&base_dir())?;
     save_game_settings(&base_dir(), &game_settings)
 }
 
 #[tauri::command]
 fn cmd_apply_preset(preset: String) -> Result<GameSettings, String> {
+    let _lock = native::exclusive(&base_dir())?;
     let root = base_dir();
     let s = match preset.as_str() {
         "max_fps" => GameSettings::max_fps_preset(),
@@ -195,6 +232,7 @@ async fn cmd_install_full_update(
     channel: String,
     force: Option<bool>,
 ) -> Result<String, String> {
+    let _lock = native::exclusive(&base_dir())?;
     let root = base_dir();
     let mut cfg = load_launcher_config(&root);
     let current_core = if root.join("fenix.exe").is_file() {
@@ -207,7 +245,9 @@ async fn cmd_install_full_update(
     let mut steps: Vec<String> = Vec::new();
 
     // 1. Update fenix.exe + drawn.bin (Core) first if newer or missing
-    if rel.core_url.is_some() && (force_all || rel.core_update_available || !root.join("fenix.exe").is_file()) {
+    if rel.core_url.is_some()
+        && (force_all || rel.core_update_available || !root.join("fenix.exe").is_file())
+    {
         let msg = install_core_from_release(&app, &root, &rel, &cfg.installed_core_version).await?;
         cfg.installed_core_version = rel.tag_name.clone();
         save_launcher_config(&root, &cfg)?;
@@ -247,6 +287,7 @@ async fn cmd_install_full_update(
 
 #[tauri::command]
 async fn cmd_install_core(app: AppHandle, channel: String) -> Result<String, String> {
+    let _lock = native::exclusive(&base_dir())?;
     let root = base_dir();
     let mut cfg = load_launcher_config(&root);
     let rel = fetch_latest_release(&channel, &cfg.installed_core_version, LAUNCHER_VERSION).await?;
@@ -258,6 +299,7 @@ async fn cmd_install_core(app: AppHandle, channel: String) -> Result<String, Str
 
 #[tauri::command]
 async fn cmd_install_launcher_update(app: AppHandle, channel: String) -> Result<String, String> {
+    let _lock = native::exclusive(&base_dir())?;
     let root = base_dir();
     let cfg = load_launcher_config(&root);
     let rel = fetch_latest_release(&channel, &cfg.installed_core_version, LAUNCHER_VERSION).await?;
@@ -265,10 +307,23 @@ async fn cmd_install_launcher_update(app: AppHandle, channel: String) -> Result<
 }
 
 #[tauri::command]
-async fn cmd_install_runtime(app: AppHandle, id: String, channel: String) -> Result<String, String> {
+async fn cmd_install_runtime(
+    app: AppHandle,
+    id: String,
+    channel: String,
+) -> Result<String, String> {
+    let _lock = native::exclusive(&base_dir())?;
     let root = base_dir();
     let mut cfg = load_launcher_config(&root);
-    let msg = install_runtime_by_id(&app, &root, &id, &channel, &cfg.installed_core_version, LAUNCHER_VERSION).await?;
+    let msg = install_runtime_by_id(
+        &app,
+        &root,
+        &id,
+        &channel,
+        &cfg.installed_core_version,
+        LAUNCHER_VERSION,
+    )
+    .await?;
     if id == "core" {
         if let Ok(rel) = fetch_latest_release(&channel, "", LAUNCHER_VERSION).await {
             cfg.installed_core_version = rel.tag_name;
@@ -280,6 +335,7 @@ async fn cmd_install_runtime(app: AppHandle, id: String, channel: String) -> Res
 
 #[tauri::command]
 async fn cmd_install_all_required(app: AppHandle, channel: String) -> Result<String, String> {
+    let _lock = native::exclusive(&base_dir())?;
     let root = base_dir();
     let mut cfg = load_launcher_config(&root);
     let items = get_runtime_status(&root, &cfg.installed_core_version);
@@ -311,6 +367,7 @@ async fn cmd_install_all_required(app: AppHandle, channel: String) -> Result<Str
 
 #[tauri::command]
 fn cmd_rollback_core(backup_name: String) -> Result<String, String> {
+    let _lock = native::exclusive(&base_dir())?;
     let root = base_dir();
     if backup_name.contains(['\\', '/', ':']) || !backup_name.ends_with(".exe") {
         return Err("Invalid backup filename".into());
@@ -331,7 +388,7 @@ fn cmd_rollback_core(backup_name: String) -> Result<String, String> {
 }
 
 #[tauri::command]
-fn cmd_launch_game(_skip_preload_override: Option<bool>) -> Result<String, String> {
+async fn cmd_launch_game(app: AppHandle) -> Result<String, String> {
     let root = base_dir();
     let cfg = load_launcher_config(&root);
     let fenix = root.join("fenix.exe");
@@ -342,12 +399,25 @@ fn cmd_launch_game(_skip_preload_override: Option<bool>) -> Result<String, Strin
     if cfg.game_exe.is_empty() || !game_path.is_file() {
         return Err("Game path (game_scarlett_master.exe) is not set.".into());
     }
+    let checks = checks::inspect(game_path);
+    if !checks.missing.is_empty() {
+        return Err(format!(
+            "Missing / Не найдены: {}",
+            checks.missing.join(", ")
+        ));
+    }
+    let game = fs::canonicalize(game_path).map_err(|e| e.to_string())?;
+    let path = game.to_string_lossy();
+    let game = path.strip_prefix(r"\\?\").unwrap_or(&path);
     let _ = fs::create_dir_all(root.join("data"));
     let _ = fs::create_dir_all(root.join("cache"));
 
     let mut cmd = Command::new(&fenix);
     cmd.current_dir(&root)
-        .args(["run", &cfg.game_exe, "--console", &cfg.console])
+        .env("DARNER_PERF_OVERLAY", "off")
+        .env("DARNER_PC_RENDER_PREPARE", "1")
+        .env_remove("DARNER_OWNED")
+        .args(["run", game, "--console", &cfg.console])
         .env("DARNER_HOME", &root)
         .env("DARNER_DATA_DIR", root.join("data"))
         .env("DARNER_CACHE_DIR", root.join("cache"))
@@ -383,49 +453,7 @@ fn cmd_launch_game(_skip_preload_override: Option<bool>) -> Result<String, Strin
     #[cfg(windows)]
     cmd.creation_flags(CREATE_NO_WINDOW);
 
-    cmd.spawn().map_err(|e| format!("Failed to launch fenix.exe: {e}"))?;
-    Ok(format!("Launched Fenix GTX ({})", cfg.console))
-}
-
-#[tauri::command]
-fn cmd_backup_saves() -> Result<String, String> {
-    let root = base_dir();
-    let saves_dir = root.join("data").join(TITLE_ID).join("saves");
-    if !saves_dir.is_dir() {
-        return Err("Saves folder does not exist yet.".into());
-    }
-    let out_dir = root.join("backups").join("saves");
-    fs::create_dir_all(&out_dir).map_err(|e| e.to_string())?;
-    let ts = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
-    let zip_path = out_dir.join(format!("saves-backup-{ts}.zip"));
-    let file = File::create(&zip_path).map_err(|e| e.to_string())?;
-    let mut zip = zip::ZipWriter::new(file);
-    let opts = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
-
-    fn add_dir(base: &Path, cur: &Path, zip: &mut zip::ZipWriter<File>, opts: zip::write::SimpleFileOptions) -> Result<usize, String> {
-        let mut count = 0;
-        for entry in fs::read_dir(cur).map_err(|e| e.to_string())?.flatten() {
-            let p = entry.path();
-            if p.is_dir() {
-                count += add_dir(base, &p, zip, opts)?;
-            } else if p.is_file() {
-                let rel = p.strip_prefix(base).map_err(|e| e.to_string())?;
-                zip.start_file(rel.to_string_lossy().replace('\\', "/"), opts)
-                    .map_err(|e| e.to_string())?;
-                let mut f = File::open(&p).map_err(|e| e.to_string())?;
-                io::copy(&mut f, zip).map_err(|e| e.to_string())?;
-                count += 1;
-            }
-        }
-        Ok(count)
-    }
-
-    let n = add_dir(&saves_dir, &saves_dir, &mut zip, opts)?;
-    zip.finish().map_err(|e| e.to_string())?;
-    Ok(format!("Backed up {n} save files to {}", zip_path.file_name().unwrap().to_string_lossy()))
+    native::start(app, root, cmd)
 }
 
 #[tauri::command]
@@ -446,35 +474,22 @@ fn cmd_read_log(name: String) -> Result<String, String> {
 }
 
 #[tauri::command]
-fn cmd_run_nv_profile() -> Result<String, String> {
-    let root = base_dir();
-    let fenix = root.join("fenix.exe");
-    if !fenix.is_file() {
-        return Err("fenix.exe is not installed yet.".into());
+async fn cmd_run_nv_profile() -> Result<String, String> {
+    let code = elevate::run(&base_dir().join("fenix.exe"), "nv-profile --mb 2048")?;
+    if code == 0 {
+        Ok("NVIDIA · 2048 MiB ✓".into())
+    } else {
+        Err(format!("nv-profile: {code}"))
     }
-    #[cfg(windows)]
-    {
-        let script = format!(
-            "Start-Process -FilePath '{}' -ArgumentList 'nv-profile --mb 2048' -Verb RunAs -Wait",
-            fenix.display().to_string().replace('\'', "''")
-        );
-        let status = Command::new("powershell")
-            .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &script])
-            .creation_flags(CREATE_NO_WINDOW)
-            .status()
-            .map_err(|e| format!("Failed to elevate nv-profile: {e}"))?;
-        if status.success() {
-            Ok("NVIDIA Shader Heap (2048 MiB) & Prefer Maximum Performance profile applied!".into())
-        } else {
-            Err("UAC prompt cancelled or nv-profile failed.".into())
-        }
-    }
-    #[cfg(not(windows))]
-    Err("Windows only".into())
+}
+#[tauri::command]
+async fn fix_pagefile(shown: pagefile::PageFile) -> Result<pagefile::State, String> {
+    pagefile::fix(shown)
 }
 
 #[tauri::command]
 fn cmd_run_tool(tool: String) -> Result<String, String> {
+    let _lock = native::exclusive(&base_dir())?;
     let root = base_dir();
     let fenix = root.join("fenix.exe");
     match tool.as_str() {
@@ -497,30 +512,6 @@ fn cmd_run_tool(tool: String) -> Result<String, String> {
             );
             Ok(if text.trim().is_empty() {
                 "Old unused shader caches cleared.".into()
-            } else {
-                text.trim().to_string()
-            })
-        }
-        "zip-logs" => {
-            if !fenix.is_file() {
-                return Err("fenix.exe not installed".into());
-            }
-            let mut cmd = Command::new(&fenix);
-            cmd.current_dir(&root)
-                .arg("zip-logs")
-                .env("DARNER_HOME", &root)
-                .env("DARNER_DATA_DIR", root.join("data"))
-                .env("DARNER_CACHE_DIR", root.join("cache"));
-            #[cfg(windows)]
-            cmd.creation_flags(CREATE_NO_WINDOW);
-            let out = cmd.output().map_err(|e| e.to_string())?;
-            let text = format!(
-                "{}{}",
-                String::from_utf8_lossy(&out.stdout),
-                String::from_utf8_lossy(&out.stderr)
-            );
-            Ok(if text.trim().is_empty() {
-                "Logs archive created in Fenix folder.".into()
             } else {
                 text.trim().to_string()
             })
@@ -579,7 +570,28 @@ fn cmd_open_folder(which: String) -> Result<(), String> {
 }
 
 fn main() {
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new(elevate::PAGE_FILE)) {
+        std::process::exit(pagefile::apply() as i32)
+    }
+    selfupdate::cleanup();
     tauri::Builder::default()
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .setup(|app| {
+            overlay::setup(app)?;
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if window.label() == "main" {
+                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                    if native::RUNNING.load(std::sync::atomic::Ordering::Acquire) {
+                        api.prevent_close();
+                        let _ = window.minimize();
+                    } else if let Some(w) = window.get_webview_window("hud") {
+                        let _ = w.destroy();
+                    }
+                }
+            }
+        })
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
         .invoke_handler(tauri::generate_handler![
@@ -595,9 +607,14 @@ fn main() {
             cmd_install_all_required,
             cmd_rollback_core,
             cmd_launch_game,
-            cmd_backup_saves,
+            overlay::hud_mode,
+            saves::save_action,
+            report::create_report,
+            optiscaler::set_opti,
+            logscan::last_session,
             cmd_read_log,
             cmd_run_nv_profile,
+            fix_pagefile,
             cmd_run_tool,
             cmd_open_folder,
         ])

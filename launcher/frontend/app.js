@@ -30,8 +30,8 @@ const DEFAULTS = {
 
 const HELP_DB = {
   upscaler: {
-    ru: { t: "Апскейлинг", d: "Алгоритм масштабирования кадра: Intel XeSS 3.0.2 (чистый AI-апскейл без артефактов), AMD FSR 3.1.6 или NVIDIA DLSS (только RTX).", imp: [["Влияние на FPS", "Сильное (+)"], ["VRAM", "Низкое"]] },
-    en: { t: "Upscaling", d: "Super-resolution algorithm: Intel XeSS 3.0.2 (artifact-free AI upscaling), AMD FSR 3.1.6, or NVIDIA DLSS (RTX only).", imp: [["Boosts FPS", "A lot"], ["Uses VRAM", "Low"]] }
+    ru: { t: "Апскейлинг", d: "Алгоритм масштабирования кадра: Intel XeSS 3.0.2 (чистый AI-апскейл без артефактов), AMD FSR 4.1.2 / 3.1.6 или NVIDIA DLSS (только RTX).", imp: [["Влияние на FPS", "Сильное (+)"], ["VRAM", "Низкое"]] },
+    en: { t: "Upscaling", d: "Super-resolution algorithm: Intel XeSS 3.0.2 (artifact-free AI upscaling), AMD FSR 4.1.2 / 3.1.6, or NVIDIA DLSS (RTX only).", imp: [["Boosts FPS", "A lot"], ["Uses VRAM", "Low"]] }
   },
   upscaler_mode: {
     ru: { t: "Режим апскейлинга", d: "Внутреннее разрешение рендера. Balanced (58% — 1112×624 при 1080p) — лучший баланс чёткости и стабильных 24–25 нативных FPS на GTX 1660.", imp: [["Влияние на FPS", "Высокое"], ["Чёткость", "Оптимальная"]] },
@@ -113,7 +113,7 @@ const HELP_DB = {
 
 const I18N = {
   ru: {
-    "top.settings": "НАСТРОЙКИ", "top.saves": "СОХРАНЕНИЯ", "top.mods": "МОДЫ", "top.system": "СИСТЕМА",
+    "top.home":"Главная", "top.settings": "НАСТРОЙКИ", "top.saves": "СОХРАНЕНИЯ", "top.mods": "МОДЫ", "top.system": "СИСТЕМА",
     "sub.graphics": "Графика", "sub.display": "Экран", "sub.controls": "Управление", "sub.game": "Игра",
     "sub.launcher": "Лаунчер", "sub.advanced": "Дополнительно",
     "sub.health": "Состояние", "sub.runtimes": "Рантаймы", "sub.updates": "Обновления", "sub.logs": "Логи",
@@ -138,7 +138,7 @@ const I18N = {
     "logs.title": "Логи",
   },
   en: {
-    "top.settings": "SETTINGS", "top.saves": "SAVES", "top.mods": "MODS", "top.system": "SYSTEM",
+    "top.home":"Home", "top.settings": "SETTINGS", "top.saves": "SAVES", "top.mods": "MODS", "top.system": "SYSTEM",
     "sub.graphics": "Graphics", "sub.display": "Display", "sub.controls": "Controls", "sub.game": "Game",
     "sub.launcher": "Launcher", "sub.advanced": "Advanced",
     "sub.health": "Health", "sub.runtimes": "Runtimes", "sub.updates": "Updates", "sub.logs": "Logs",
@@ -168,7 +168,7 @@ const I18N = {
 const SCHEMA = {
   "rows-graphics-image": [
     { key: "upscaler", type: "step", label: { ru: "Апскейлинг", en: "Upscaling" }, opts: [
-      { v: "off", l: "Off" }, { v: "fsr", l: "FSR 3.1" }, { v: "xess", l: "XeSS" }, { v: "dlss", l: "DLSS" }
+      { v: "off", l: "Off" }, { v: "fsr", l: "FSR 4.1 / 3.1" }, { v: "xess", l: "XeSS" }, { v: "dlss", l: "DLSS" }
     ]},
     { key: "upscaler_mode", type: "step", label: { ru: "Режим апскейлинга", en: "Upscaling mode" }, opts: [
       { v: "native", l: "Native" }, { v: "ultra quality", l: "Ultra Quality" }, { v: "quality", l: "Quality" },
@@ -446,7 +446,7 @@ function renderAll() {
 
   // Wire row interactions
   document.querySelectorAll(".setting-row[data-help]").forEach((row) => {
-    row.addEventListener("mouseenter", () => updateHelp(row.dataset.help));
+    row.onmouseenter=() => updateHelp(row.dataset.help);
   });
   document.querySelectorAll(".stepper").forEach((st) => {
     const item = findSchemaItem(st.dataset.key);
@@ -479,7 +479,7 @@ function renderAll() {
   $("vramEstimateText").textContent = `${v.low}–${v.high} of ${v.budget} GB`;
   const pct = Math.min(100, (v.high / v.budget) * 100);
   $("vramFill").style.width = `${pct.toFixed(0)}%`;
-  $("vramFill").style.background = v.high > v.budget ? "#f87171" : "#d9a04e";
+  $("vramFill").style.background = v.high > v.budget ? "#f87171" : "#71e4ff";
 
   const changedN = countChanged();
   $("btnShowChanged").textContent = lang === "ru" ? `Изменённые (${changedN})` : `Show changed (${changedN})`;
@@ -489,7 +489,7 @@ function renderAll() {
 
   // System Health
   const missingReq = runtimes.filter((r) => r.required && !r.installed);
-  const gameOk = Boolean(config.game_exe && config.game_exe.toLowerCase().endsWith(".exe"));
+  const gameOk = state.checks.missing.length===0;
   const alerts = missingReq.length + (gameOk ? 0 : 1) + (latestRelease && (latestRelease.core_update_available || latestRelease.launcher_update_available) ? 1 : 0);
   $("systemBadge").classList.toggle("hidden", alerts === 0);
   $("systemBadge").textContent = String(alerts);
@@ -516,7 +516,7 @@ function renderAll() {
     ["Driver", hw.driver_version],
     ["CPU", `${hw.cpu_threads} threads · ${hw.ram_gb} GB RAM`],
     ["OS", hw.os_version],
-  ].map(([l, val]) => `<div class="hw-col"><small>${l}</small><strong>${val}</strong></div>`).join("");
+  ].map(([l, val]) => `<div class="hw-col"><small>${l}</small><strong>${esc(val)}</strong></div>`).join("");
 
   const reqDone = runtimes.filter((r) => r.required && r.installed).length;
   const reqTot = runtimes.filter((r) => r.required).length;
@@ -524,21 +524,21 @@ function renderAll() {
     <div class="check-row">
       <div class="check-left">
         <span class="check-ico ${cs.render_pack_mb > 0 ? "ok" : "warn"}">${cs.render_pack_mb > 0 ? "✓" : "◷"}</span>
-        <div><b>Shaders &amp; Pack</b><div class="muted-val">${cs.render_pack_mb > 0 ? `render.pack ${cs.render_pack_mb} MB · pipelines ${cs.pipelines_bin_mb} MB · drawn ${cs.drawn_bin_kb} KB` : `drawn.bin ${cs.drawn_bin_kb} KB (render.pack builds on 1st start)`}</div></div>
+        <div><b>${tr("Шейдеры","Shaders")}</b><div class="muted-val">${cs.render_pack_mb > 0 ? `render.pack ${cs.render_pack_mb} MB · pipelines ${cs.pipelines_bin_mb} MB · drawn ${cs.drawn_bin_kb} KB` : `drawn.bin ${cs.drawn_bin_kb} KB (render.pack builds on 1st start)`}</div></div>
       </div>
       <button class="flat-btn" id="btnPrepareHealth">Prepare shaders</button>
     </div>
     <div class="check-row">
       <div class="check-left">
         <span class="check-ico ${gameOk ? "ok" : "warn"}">${gameOk ? "✓" : "!"}</span>
-        <div><b>Game folder</b><div class="muted-val">${config.game_exe || "Not set"}</div></div>
+        <div><b>${tr("Папка игры","Game folder")}</b><div class="muted-val">${esc(config.game_exe) || tr("Не выбран","Not set")}</div></div>
       </div>
       <button class="flat-btn" id="btnChangeGameHealth">Change</button>
     </div>
     <div class="check-row">
       <div class="check-left">
         <span class="check-ico ${missingReq.length === 0 ? "ok" : "warn"}">${missingReq.length === 0 ? "✓" : "!"}</span>
-        <div><b>Runtimes</b><div class="muted-val">${reqDone}/${reqTot} Verified (Core, D3D12, SDL3, XeSS, FSR)</div></div>
+        <div><b>${tr("Рантаймы","Runtimes")}</b><div class="muted-val">${reqDone}/${reqTot} (Core, D3D12, SDL3, XeSS, FSR)</div></div>
       </div>
       <button class="flat-btn" id="btnShowRuntimesHealth">Show</button>
     </div>`;
@@ -547,45 +547,25 @@ function renderAll() {
   $("btnChangeGameHealth").addEventListener("click", browseGameExe);
   $("btnShowRuntimesHealth").addEventListener("click", () => switchSystemSub("runtimes"));
 
-  // PC Recommendations (frame_11)
-  const recs = [
-    {
-      ok: true,
-      title: hw.dxr_1_1 ? "Ray tracing (DXR 1.1 supported)" : "NO-RT GTX Mode active (1,013 dead RT shaders skipped)",
-      desc: hw.dxr_1_1
-        ? `${hw.gpu_name} supports DXR 1.1 inline raytracing + Wave 2 mesh weaving.`
-        : `${hw.gpu_name} reports DXR 1.0. Fenix automatically skips 1,013 dead RT passes (-6.5 ms/frame, zero visual loss).`,
-    },
-    {
-      ok: hw.rebar_gpu_upload,
-      title: hw.rebar_gpu_upload ? "Resizable BAR enabled" : "Resizable BAR is off in BIOS",
-      desc: hw.rebar_gpu_upload
-        ? "Direct CPU-to-VRAM uploads active."
-        : "Using Fenix Wave 1 lock-free carry.rs copier. Enabling Above 4G Decoding + Resizable BAR in BIOS + nvapi_cvv=on adds extra FPS.",
-    },
-    {
-      ok: runtimes.find((r) => r.id === "xess")?.installed,
-      title: "Intel XeSS 3.0.2 (SR + FG + XeLL)",
-      desc: runtimes.find((r) => r.id === "xess")?.installed
-        ? "libxess.dll + libxess_fg.dll + libxell.dll verified — native XeSS-SR & XeSS-FG 2x ready."
-        : "Install Intel XeSS 3.0.2 in Runtimes to unlock native XeSS upscaling & XeSS-FG 2x.",
-    },
-  ];
-  $("recList").innerHTML = recs
-    .map((r) => `<div class="rec-item"><div class="rec-top"><span class="rec-dot ${r.ok ? "ok" : ""}"></span>${r.title}</div><div class="muted-val">${r.desc}</div></div>`)
-    .join("");
-
   // Runtimes Lists (frame_12 & frame_13)
+  const descriptions = {
+    core:"Ядро Fenix GTX Native и список шейдеров drawn.bin.",
+    sdl3:"Управление окном и поддержка геймпадов.",
+    d3d12:"Библиотеки Microsoft DirectX 12.",
+    xess:"Масштабирование, генерация кадров 2× и снижение задержки XeLL.",
+    fsr:"FSR 4.1.2 для совместимых GPU, 3.1.6 для остальных.",
+    dlss:"Масштабирование и генерация кадров для совместимых GeForce RTX."
+  };
   const renderRt = (r) => `
     <div class="rt-row">
       <div class="rt-info">
-        <h4>${r.name}</h4>
-        <p>${r.detail}</p>
+        <h4>${esc(r.name)}</h4>
+        <p>${esc(tr(descriptions[r.id]||r.detail,r.detail))}</p>
         ${r.missing_hint ? `<div class="rt-missing">${r.missing_hint}</div>` : ""}
       </div>
       <div class="rt-right">
-        <span class="rt-status ${r.installed ? "ok" : "no"}">${r.installed ? "Verified" : "Not installed"}</span>
-        <button class="flat-btn rt-install-btn" data-id="${r.id}">↓ ${r.installed ? "Reinstall" : "Install"}</button>
+        <span class="rt-status ${r.installed ? "ok" : "no"}">${r.installed ? tr("Установлено","Installed") : tr("Нет","Not installed")}</span>
+        <button class="flat-btn rt-install-btn" data-id="${r.id}">↓ ${r.installed ? tr("Переустановить","Reinstall") : tr("Установить","Install")}</button>
       </div>
     </div>`;
   $("rtRequiredList").innerHTML = runtimes.filter((r) => r.required).map(renderRt).join("");
@@ -594,20 +574,20 @@ function renderAll() {
 
   // Backups
   $("backupList").innerHTML = backups.length
-    ? backups.map((b) => `<div class="list-item"><span>${b}</span><button class="flat-btn rb-btn" data-name="${b}">Rollback</button></div>`).join("")
-    : `<div class="muted-val">No backups yet</div>`;
+    ? backups.map((b) => `<div class="list-item"><span>${esc(b)}</span><button class="flat-btn rb-btn" data-name="${esc(b)}">${tr("Откатить","Rollback")}</button></div>`).join("")
+    : `<div class="muted-val">${tr("Пока нет копий","No backups yet")}</div>`;
   document.querySelectorAll(".rb-btn").forEach((b) => b.addEventListener("click", () => rollbackCore(b.dataset.name)));
 
   // Saves / Mods / Logs
   $("savesList").innerHTML = saves.length
-    ? saves.map((f) => `<div class="list-item"><span>${f.is_dir ? "📁" : "📄"} ${f.name}</span><span class="muted-val">${f.size_kb} KB</span></div>`).join("")
-    : `<div class="muted-val">No saves found yet.</div>`;
+    ? saves.map((f) => `<div class="list-item"><span>${f.is_dir ? "📁" : "📄"} ${esc(f.name)}</span><span class="muted-val">${f.size_kb} KB</span></div>`).join("")
+    : `<div class="muted-val">${tr("Нет сохранений","No saves yet")}</div>`;
   $("modsList").innerHTML = mods.length
-    ? mods.map((f) => `<div class="list-item"><span>${f.is_dir ? "📁" : "🧩"} ${f.name}</span><span class="muted-val">${f.size_kb} KB</span></div>`).join("")
-    : `<div class="muted-val">No mods in mods\\ folder.</div>`;
+    ? mods.map((f) => `<div class="list-item"><span>${f.is_dir ? "📁" : "🧩"} ${esc(f.name)}</span><span class="muted-val">${f.size_kb} KB</span></div>`).join("")
+    : `<div class="muted-val">${tr("Нет модов","No mods installed")}</div>`;
   $("logsList").innerHTML = logs.length
-    ? logs.map((f) => `<div class="list-item log-pick" data-name="${f.name}"><span>${f.name}</span><span class="muted-val">${f.size_kb} KB</span></div>`).join("")
-    : `<div class="muted-val">No logs yet.</div>`;
+    ? logs.map((f) => `<div class="list-item log-pick" data-name="${esc(f.name)}"><span>${esc(f.name)}</span><span class="muted-val">${f.size_kb} KB</span></div>`).join("")
+    : `<div class="muted-val">${tr("Журналы пока пусты","No logs yet")}</div>`;
   document.querySelectorAll(".log-pick").forEach((row) => {
     row.addEventListener("click", async () => {
       document.querySelectorAll(".log-pick").forEach((r) => r.classList.remove("active"));
@@ -615,9 +595,12 @@ function renderAll() {
       $("logPreview").textContent = await invoke("cmd_read_log", { name: row.dataset.name });
     });
   });
+  dashboard();
 }
 
 function switchMainTab(tab) {
+  document.body.classList.toggle("home",tab==="home");
+  document.querySelector(".main-body").scrollTop=0;
   document.querySelectorAll(".skew-tab").forEach((b) => b.classList.toggle("active", b.dataset.main === tab));
   document.querySelectorAll(".main-view").forEach((v) => v.classList.toggle("active", v.id === `view-${tab}`));
   ["settings", "system", "saves", "mods"].forEach((k) => {
@@ -650,14 +633,18 @@ async function browseGameExe() {
   if (selected && typeof selected === "string") {
     state.config.game_exe = selected;
     await invoke("cmd_save_config", { config: state.config });
-    renderAll();
+    await refreshState();
     toast(lang === "ru" ? "Путь к игре сохранён" : "Game path saved", "ok");
   }
 }
 
 async function launchGame(skipOverride = null) {
   try {
-    const msg = await invoke("cmd_launch_game", { skipPreloadOverride: skipOverride });
+    if (busy || running) return;
+    if (state.checks.missing.length){switchSystemSub("health");return}
+    if (state.runtimes.some(r=>r.id==="core"&&!r.installed)){switchSystemSub("runtimes");return}
+    await new Promise(resolve=>setTimeout(resolve,200));
+    const msg = await invoke("cmd_launch_game");
     toast(msg, "ok");
   } catch (err) {
     toast(String(err), "error");
@@ -748,12 +735,12 @@ function wireEvents() {
     lang = lang === "ru" ? "en" : "ru";
     state.config.language = lang;
     await invoke("cmd_save_config", { config: state.config });
-    renderAll();
+    await refreshState();
   });
   $("btnChannelToggle").addEventListener("click", async () => {
     state.config.update_channel = state.config.update_channel === "beta" ? "stable" : "beta";
     await invoke("cmd_save_config", { config: state.config });
-    renderAll();
+    await refreshState();
     checkUpdates(false);
   });
 
@@ -800,7 +787,7 @@ function wireEvents() {
   $("inputGameExe").addEventListener("change", async (e) => {
     state.config.game_exe = e.target.value.trim();
     await invoke("cmd_save_config", { config: state.config });
-    renderAll();
+    await refreshState();
   });
 
   $("btnOpenControls").addEventListener("click", () => invoke("cmd_open_folder", { which: "controls" }));
@@ -810,7 +797,7 @@ function wireEvents() {
   $("btnOpenLogsHealth").addEventListener("click", () => invoke("cmd_open_folder", { which: "logs" }));
 
   $("btnBackupSaves").addEventListener("click", async () => {
-    try { toast(await invoke("cmd_backup_saves"), "ok"); } catch (e) { toast(String(e), "error"); }
+    try { await saveAction("backup"); } catch (e) { toast(String(e), "error"); }
   });
   $("btnNvProfile").addEventListener("click", async () => {
     try { toast(await invoke("cmd_run_nv_profile"), "ok"); } catch (e) { toast(String(e), "error"); }
@@ -823,7 +810,7 @@ function wireEvents() {
     try { toast(await invoke("cmd_run_tool", { tool: "reset-pipelines" }), "ok"); await refreshState(); } catch (e) { toast(String(e), "error"); }
   });
   const doZipLogs = async () => {
-    try { toast(await invoke("cmd_run_tool", { tool: "zip-logs" }), "ok"); } catch (e) { toast(String(e), "error"); }
+    try { toast(await invoke("create_report"), "ok"); await refreshState(); await invoke("cmd_open_folder",{which:"logs"}); } catch (e) { toast(String(e), "error"); }
   };
   $("btnZipLogs").addEventListener("click", doZipLogs);
   $("btnZipLogsHealth").addEventListener("click", doZipLogs);
@@ -880,7 +867,9 @@ function wireEvents() {
 }
 
 window.addEventListener("DOMContentLoaded", async () => {
+  bindDashboard();
   wireEvents();
   await refreshState();
+  loadSession();
   if (state?.config?.auto_check_updates) checkUpdates(true);
 });

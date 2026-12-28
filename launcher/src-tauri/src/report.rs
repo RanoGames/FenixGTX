@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+use crate::{hardware, logscan, redact, settings};
+use std::{fs, io::Write};
+#[tauri::command]
+pub async fn create_report() -> Result<String, String> {
+    let root = settings::base_dir();
+    let scan = logscan::summary(&root).map_err(|e| e.to_string())?;
+    let checks = crate::checks::inspect(std::path::Path::new(
+        &settings::load_launcher_config(&root).game_exe,
+    ));
+    // Never include original log lines, configuration files, user IDs or paths.
+    let data = serde_json::json!({"launcher":settings::LAUNCHER_VERSION,"pc":hardware::detect_hardware(),"missing":checks.missing,"graphics_bytes":checks.graphics_bytes,"commit_mb":checks.memory.commit_mb,"intel":checks.intel_warning,"session":scan});
+    let json = serde_json::to_string_pretty(&data).map_err(|e| e.to_string())?;
+    let text = redact::clean(&json, &std::env::var("USERNAME").unwrap_or_default());
+    let out = root.join("logs");
+    fs::create_dir_all(&out).map_err(|e| e.to_string())?;
+    let name = format!(
+        "Fenix-report-{}.zip",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis()
+    );
+    let mut z =
+        zip::ZipWriter::new(fs::File::create_new(out.join(&name)).map_err(|e| e.to_string())?);
+    z.start_file("diagnostics.json", zip::write::SimpleFileOptions::default())
+        .map_err(|e| e.to_string())?;
+    z.write_all(text.as_bytes()).map_err(|e| e.to_string())?;
+    z.finish().map_err(|e| e.to_string())?;
+    Ok(format!("logs\\{name}"))
+}
