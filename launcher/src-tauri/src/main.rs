@@ -418,6 +418,8 @@ async fn cmd_launch_game(app: AppHandle) -> Result<String, String> {
         .env("DARNER_PC_RENDER_PREPARE", "1")
         .env_remove("DARNER_OWNED")
         .env_remove("DARNER_STREAM_BUDGET_MB")
+        .env_remove("DARNER_PC_CONTROLS")
+        .env_remove("DARNER_MNK_BINDINGS")
         .args(["run", game, "--console", &cfg.console])
         .env("DARNER_HOME", &root)
         .env("DARNER_DATA_DIR", root.join("data"))
@@ -443,6 +445,15 @@ async fn cmd_launch_game(app: AppHandle) -> Result<String, String> {
         if mb > 0 {
             cmd.env("DARNER_STREAM_BUDGET_MB", mb.to_string());
         }
+    }
+
+    let pc_controls = match cfg.pc_controls.trim().to_ascii_lowercase().as_str() {
+        "truekeys" => "truekeys",
+        _ => "darner",
+    };
+    cmd.env("DARNER_PC_CONTROLS", pc_controls);
+    if pc_controls == "darner" {
+        cmd.env("DARNER_MNK_BINDINGS", root.join("bindings.ini"));
     }
 
     let mut owned_addons: Vec<&str> = Vec::new();
@@ -562,7 +573,16 @@ fn cmd_open_folder(which: String) -> Result<(), String> {
             let _ = fs::create_dir_all(&p);
             p
         }
-        "controls" => root.join("controls.ini"),
+        "controls" => {
+            let cfg = load_launcher_config(&root);
+            if cfg.pc_controls.eq_ignore_ascii_case("truekeys") {
+                let tk = root.join("truekeys.ini");
+                if tk.is_file() { tk } else { root.join("controls.ini") }
+            } else {
+                let b = root.join("bindings.ini");
+                if b.is_file() { b } else { root.join("controls.ini") }
+            }
+        }
         _ => root,
     };
     #[cfg(windows)]

@@ -113,6 +113,10 @@ const HELP_DB = {
     ru: { t: "Лимит стриминга (DARNER_STREAM_BUDGET_MB)", d: "Ограничивает объём потоковой памяти мира. 1500 МБ по умолчанию не даёт 6 ГБ видеокартам переполнять VRAM и сливать текстуры в ОЗУ по PCIe при длительной езде и в миссиях. Для карт 8–12+ ГБ можно выбрать 2000 МБ или Auto.", imp: [["Для 6 ГБ GPU", "1500 МБ (убирает просадки)"], ["Применение", "При запуске игры"]] },
     en: { t: "Stream memory budget (DARNER_STREAM_BUDGET_MB)", d: "Caps the game's streamed world memory. Default 1500 MB prevents 6 GB GPUs from overflowing VRAM into system RAM over PCIe during long sessions and missions. For 8–12+ GB GPUs you can pick 2000 MB or Auto.", imp: [["6 GB GPUs", "1500 MB (stops PCIe spill)"], ["Applies", "On game launch"]] }
   },
+  pc_controls: {
+    ru: { t: "Управление с клавиатуры (VODKA / TrueKeys)", d: "VODKA (по умолчанию): полное управление 1-в-1 как в VODKA (bindings.ini + живое переназначение в F1 → Controls): WASD, Shift/Ctrl бег/присед/наклон байка/тангаж авиации, A/D крен, Q/E рысканье, G шасси, ↑ телефон, ↓ радар, Enter/Backspace в меню, авто-центр камеры в авто. TrueKeys: альтернативный режим truekeys.ini (полёты также переведены на схему VODKA).", imp: [["По умолчанию", "VODKA (1-в-1 + F1)"], ["Авиация", "W/S газ · A/D крен · Q/E хвост · Shift/Ctrl нос · G шасси"]] },
+    en: { t: "Keyboard & mouse controls (VODKA / TrueKeys)", d: "VODKA (default): exact 1-to-1 VODKA keyboard & mouse controls (bindings.ini + live F1 → Controls rebinding): WASD, Shift/Ctrl sprint/crouch/bike lean/aircraft pitch, A/D roll, Q/E yaw, G landing gear, Up phone, Down radar, Enter/Backspace menus, vehicle auto-center. TrueKeys: alternative truekeys.ini mode (also updated with VODKA flight bindings).", imp: [["Default", "VODKA (1-to-1 + F1)"], ["Aircraft", "W/S throttle · A/D roll · Q/E yaw · Shift/Ctrl pitch · G gear"]] }
+  },
 };
 
 const I18N = {
@@ -228,6 +232,11 @@ const SCHEMA = {
     ]},
     { key: "gamma", type: "step", label: { ru: "Гамма", en: "Gamma" }, opts: [
       { v: "default", l: "Auto (2.40)" }, { v: "12", l: "12" }, { v: "15", l: "15" }, { v: "18", l: "18" }, { v: "20", l: "20" }
+    ]},
+  ],
+  "rows-controls-mode": [
+    { cfg: true, key: "pc_controls", type: "step", label: { ru: "Схема клавиатуры и мыши", en: "Keyboard & mouse layout" }, opts: [
+      { v: "darner", l: "VODKA (как в VODKA + F1)" }, { v: "truekeys", l: "TrueKeys (truekeys.ini)" }
     ]},
   ],
   "rows-game-addons": [

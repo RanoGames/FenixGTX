@@ -2,7 +2,7 @@
   <img src="assets/fenix-logo.png" alt="Fenix GTX Logo" width="140" />
 </p>
 
-<h1 align="center">🔥 Fenix GTX Native & Launcher (v1.3.1)</h1>
+<h1 align="center">🔥 Fenix GTX Native & Launcher (v1.3.2)</h1>
 
 <p align="center">
   <a href="https://t.me/fenixgtx"><img src="https://img.shields.io/badge/Telegram-@fenixgtx-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram @fenixgtx" /></a>
@@ -21,7 +21,13 @@
 
 ---
 
-## Лаунчер 1.3.1 · Fenix GTX
+## Лаунчер 1.3.2 · Fenix GTX
+
+- **Полное управление клавиатурой и мышью как в VODKA по умолчанию (`DARNER_PC_CONTROLS=darner`, `bindings.ini`):**
+  - Знакомая схема 1-в-1 как в VODKA для всех режимов — пешком, машины, мотоциклы, лодки, самолёты, вертолёты и меню (`WASD`, `Shift/Ctrl`, `Space`, `Q/E`, `F`, `Tab`, `G`, `H`, `↑` телефон, `↓` радар, `Enter/Backspace` в меню, `Alt` правый стик мышью, авто-центр камеры в авто `auto`, горячие клавиши `F5/F6/F8`).
+  - **Живое переназначение всех клавиш прямо в игре через `F1 → Controls`** (работает без ручного редактирования `truekeys.ini`).
+  - **Самолёты и вертолёты как в VODKA** (в обоих режимах — и в VODKA, и в TrueKeys): `W/S` — тяга, `A/D` — крен, `Q/E` — рысканье (поворот хвоста), `Shift/Ctrl` — тангаж (нос вниз/вверх), `G` — шасси, `→` — VTOL.
+  - При желании в **Настройки → Управление** можно переключить режим обратно на `TrueKeys (truekeys.ini)`.
 
 - **Лимит стриминга `DARNER_STREAM_BUDGET_MB = 1500` по умолчанию:** не даёт 6 ГБ видеокартам переполнять VRAM и сливать 1+ ГБ текстур в системную ОЗУ по шине PCIe через 15–20 минут езды и в тяжёлых миссиях (при желании настраивается в **Настройки → Дополнительно → Память и драйвер**: `1200 / 1400 / 1500 / 1800 / 2000 MB / Auto`).
 
@@ -55,9 +61,10 @@
 
 ---
 
-## ✨ Возможности v1.3.1
+## ✨ Возможности v1.3.2
 
-### `fenix.exe` (Native Intel XeSS-SR 3.0.2 + XeSS-FG 1.3.1 + XeLL 1.3.2 + Mandatory Precompile)
+### `fenix.exe` (Native Intel XeSS-SR 3.0.2 + XeSS-FG 1.3.1 + XeLL 1.3.2 + Mandatory Precompile + VODKA Flight Controls)
+- **Управление авиацией как в VODKA (`truekeys.ini` + авто-миграция):** `W/S` — тяга, `A/D` — крен, `Q/E` — рысканье, `Shift/Ctrl` — тангаж (нос вниз/вверх), `G` — шасси, `Right` — VTOL (вертикальный полёт), подсказки клавиш на экране обновлены автоматически.
 - **Нативный генератор кадров Intel XeSS-FG 1.3.1 (`libxess_fg.dll`) + XeLL 1.3.2 (`libxell.dll`) без артефактов (`frame_generator = xess`)**:
   - Работает на **любых GPU с Shader Model 6.4+**, включая **GTX 1660 / 1660 SUPER / 1660 Ti** (2× AI-генерация кадров из 24–25 в ~48–52 FPS + снижение задержки ввода XeLL).
   - Живое переключение `XeSS-FG ↔ FSR 3.1 FG ↔ Off` прямо во время игры без перезапуска.
@@ -69,7 +76,8 @@
   - Обнулён допуск `LITTLE` и включён `created.bin` в проверку готовности — любые новые пайплайны докомпилируются за пару секунд до входа в игру.
 - **Нативный Intel XeSS-SR 3.0.2 (`upscaler = xess`)** + **анти-фриз стек для 6 ГБ VRAM и ПК без Resizable BAR** (`set_beside(true)`, неблокирующий `CreateHeap`, ускоренный `Carrier`, пропуск 1 013 мёртвых RT-шейдеров без DXR 1.1, встроенный `usual.bin` + `drawn.bin`).
 
-### `fenix-launcher.exe` v1.3.1 (Tauri 2 + WebView2, RU / EN)
+### `fenix-launcher.exe` v1.3.2 (Tauri 2 + WebView2, RU / EN)
+- **Управление клавиатурой и мышью как в VODKA по умолчанию (`DARNER_PC_CONTROLS=darner`, `bindings.ini`):** автоматически применяется для всех пользователей (включая обновления поверх `v1.3.1`), с живым переназначением клавиш в `F1 → Controls` и переключателем `VODKA ↔ TrueKeys` в **Настройки → Управление**.
 - **Лимит стриминга `1500 МБ` (`DARNER_STREAM_BUDGET_MB=1500`) по умолчанию для всех пользователей** + настройка в **Настройки → Дополнительно → Память и драйвер** (убирает PCIe-голодание и деградацию FPS на 6 ГБ видеокартах в длинных сессиях и миссиях).
 - **Переключатели DLC (`Настройки → Игра → Дополнительный контент (DLC)`):** тумблеры **Ultimate Edition** (`9PN4LLBR8RCH`) и **Набор Vice City / Vice City Pack** (`9PLVSSH8849X`), передаваемые в `fenix.exe` через `DARNER_OWNED` (как в VODKA, с сохранением настроек F1-меню).
 - **Единое обновление в 1 клик (`↓ Обновить до vX.Y.Z`)**: одна кнопка сама обновляет и `fenix.exe` (+ `drawn.bin`), и недостающие DLL Intel XeSS 3.0.2, и сам `fenix-launcher.exe` с проверкой SHA-256 и автоперезапуском.
