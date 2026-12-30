@@ -188,6 +188,7 @@ pub fn start(app: AppHandle, root: PathBuf, mut cmd: Command) -> Result<String, 
         let mut exit = None;
         use crate::overlay;
         let cfg = crate::settings::load_launcher_config(&root);
+        let _boost = crate::boost::Guard::engage(cfg.smart_boost);
         overlay::set_mode(cfg.overlay, cfg.expanded);
         let mut hud = overlay::Hud::new(since);
         let mut focused = false;

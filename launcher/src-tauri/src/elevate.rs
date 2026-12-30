@@ -13,6 +13,8 @@ use windows::Win32::UI::Shell::{
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
 pub const PAGE_FILE: &str = "--fix-pagefile";
+pub const TDR_SET: &str = "--set-tdr-10";
+pub const TDR_RESET: &str = "--reset-tdr";
 const WAIT_MS: u32 = 120_000;
 
 /// A Windows handle of ours, closed at the end.

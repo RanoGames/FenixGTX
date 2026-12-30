@@ -84,6 +84,35 @@ Upstream base and open-source contributions integrated in Fenix GTX Native:
    OptiScaler (https://github.com/optiscaler/OptiScaler) is user-supplied.
    No OptiScaler files or Suspect engine are distributed by this launcher.
 
+9. Stability, No-RT Lighting & Quality-of-Life Ports from Potato v5.0.10 (December 2026, GPL-3.0-or-later)
+   - Upstream: potatogamersauce/potato-launcher v5.0.10 by Alyong
+     (https://github.com/potatogamersauce/potato-launcher, derived from
+     MorizBrasco/amer — Copyright (C) 2026 Moriz Brasco, GPL-3.0-or-later).
+   - Adapted for Fenix GTX / Darner Native (`darner-pc` & `fenix-launcher`):
+     * `render/pipeset.rs`: NVIDIA `SetPipelineState`/`Present` serialization
+       preventing `0xC0000409`/`0xC0000005` races in `nvwgf2umx.dll`.
+     * `render/background.rs`: NVIDIA `D3D Background Thread` rest between
+       jobs during gameplay + crash event recording guard.
+     * `render/reflex.rs` (`even_ticks`): XeSS-FG game-tick spacing.
+     * `shaders/estimate.hlsl`: LDS-tiled gather, indoor window solid-angle
+       weight cap, indoor `clear_air` fog clamp (`roomlight.rs`), 5-rule
+       `is_probe_garbage` scrubber (after AURA), and deterministic 2x2 Bayer
+       silhouette-aware AO.
+     * `shaders/screen.hlsl` & `render/laid.rs`: Scene-only color filters
+       (OLED, Vice 35mm, Natural Optics, Golden Coast, Midnight 800T,
+       Editorial 400, Silver Action, Noir), skin-protected vibrance, filmic
+       S-curve contrast, and 5-tap CAS-lite post sharpen (from AMER / Potato
+       `planes.rs`, GPL-3.0-or-later).
+     * `engine/light_glow.rs`: Post-processing `postfx_intensity_bloom` and
+       `postfx_lens_flares_intensity` scaling hook (`screenfx.rs`, 35% default).
+     * `shaders/nis/NIS_Scaler.h` & `render/sharpen.rs`: NIS 3x3 neighborhood
+       clamp and lone-dot despeckle (`sharpen.rs`).
+     * `engine/fpmenu.rs`: Native camera-wheel First Person prompt (originally
+       0xAuro/NativeFirstPerson 0.7.0, Copyright (C) 2026 0xAuro, GPL-3.0-or-later).
+     * `engine/aim_assist.rs`: Auto free-aim on keyboard+mouse / restore on gamepad.
+     * Launcher (`checks.rs`, `boost.rs`, `logscan.rs`): NVIDIA 621.xx TDR
+       warning, `TdrDelay = 10 s` UAC helper, crash markers, and optional Smart Boost.
+
 No game files or copyrighted assets are included in this repository or its
 releases. Fenix GTX is not affiliated with or endorsed by any game developer
 or publisher.

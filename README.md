@@ -2,7 +2,7 @@
   <img src="assets/fenix-logo.png" alt="Fenix GTX Logo" width="140" />
 </p>
 
-<h1 align="center">🔥 Fenix GTX Native & Launcher (v1.3.2)</h1>
+<h1 align="center">🔥 Fenix GTX Native & Launcher (v1.3.3)</h1>
 
 <p align="center">
   <a href="https://t.me/fenixgtx"><img src="https://img.shields.io/badge/Telegram-@fenixgtx-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram @fenixgtx" /></a>
@@ -21,7 +21,16 @@
 
 ---
 
-## Лаунчер 1.3.2 · Fenix GTX
+## Лаунчер 1.3.3 · Fenix GTX
+
+- **Графика уровня Potato v5.0.10 (OLED + 7 кино-фильтров, чистый свет и резкость без потери FPS):**
+  - **Цветовые фильтры сцены (`F1 → Lighting` и `Настройки → Графика → Цвет и свет`):** пресет **OLED** (глубокий чёрный, насыщенные цвета с защитой кожи и читаемые ночи) + **Natural Optics**, **Vice 35mm**, **Golden Coast**, **Midnight 800T**, **Editorial 400**, **Silver Action**, **Noir**, а также **Vibrance**, **Киноконтраст (S-кривая)** и **Post Sharpen (CAS-lite)**. Работает строго **до наложения HUD/UI** и до XeSS-FG / DLSS-FG (в SDR и HDR10 PQ).
+  - **Приглушение консольного Bloom и бликов (`light_glow = 35%` по умолчанию):** убирает «молочный» засвет от фонарей, фар и клубов (настраивается `0%–100%` на лету в `F1`).
+  - **NIS с Despeckle и 3×3 clamp (`upscaler_sharpener = nis`):** подавляет одиночные точки апскейлера и ползущее зерно в тенях (`FENIX_DESPECKLE=0..100`).
+  - **Улучшенное освещение без RT (`estimate.hlsl`):** LDS-тайловый сбор света, защита от засветов у окон, 5-правильный фильтр мусорных проб, детерминированное 2×2 Bayer AO, ограничение «молочного» дыма в помещениях и быстрая подгрузка текстур (`texture_upgrades_a_frame` до `80`, `mip_bias = auto-soft`).
+- **Стабильность NVIDIA, плавный XeSS-FG и QoL:**
+  - Сериализация `SetPipelineState`/`Present` на NVIDIA (защита от гонок `0xC0000409`/`0xC0000005` в `nvwgf2umx.dll`), пауза фонового потока драйвера `D3D Background Thread` во время игры, ровный пейсинг тиков XeSS-FG, проверка драйвера NVIDIA 621.xx + переключатель `TdrDelay = 10 с` (UAC) и опциональный **Smart Boost** в лаунчере.
+  - Встроенный пункт **First Person** в колесе камеры (можно отключить `FENIX_FP_MENU=0`) и автоматический `free-aim` на клавиатуре+мыши с возвратом `aim-assist` на геймпаде (`FENIX_AIM_ASSIST=auto|on|off`).
 
 - **Полное управление клавиатурой и мышью как в VODKA по умолчанию (`DARNER_PC_CONTROLS=darner`, `bindings.ini`):**
   - Знакомая схема 1-в-1 как в VODKA для всех режимов — пешком, машины, мотоциклы, лодки, самолёты, вертолёты и меню (`WASD`, `Shift/Ctrl`, `Space`, `Q/E`, `F`, `Tab`, `G`, `H`, `↑` телефон, `↓` радар, `Enter/Backspace` в меню, `Alt` правый стик мышью, авто-центр камеры в авто `auto`, горячие клавиши `F5/F6/F8`).
@@ -61,7 +70,7 @@
 
 ---
 
-## ✨ Возможности v1.3.2
+## ✨ Возможности v1.3.3
 
 ### `fenix.exe` (Native Intel XeSS-SR 3.0.2 + XeSS-FG 1.3.1 + XeLL 1.3.2 + Mandatory Precompile + VODKA Flight Controls)
 - **Управление авиацией как в VODKA (`truekeys.ini` + авто-миграция):** `W/S` — тяга, `A/D` — крен, `Q/E` — рысканье, `Shift/Ctrl` — тангаж (нос вниз/вверх), `G` — шасси, `Right` — VTOL (вертикальный полёт), подсказки клавиш на экране обновлены автоматически.
@@ -76,7 +85,7 @@
   - Обнулён допуск `LITTLE` и включён `created.bin` в проверку готовности — любые новые пайплайны докомпилируются за пару секунд до входа в игру.
 - **Нативный Intel XeSS-SR 3.0.2 (`upscaler = xess`)** + **анти-фриз стек для 6 ГБ VRAM и ПК без Resizable BAR** (`set_beside(true)`, неблокирующий `CreateHeap`, ускоренный `Carrier`, пропуск 1 013 мёртвых RT-шейдеров без DXR 1.1, встроенный `usual.bin` + `drawn.bin`).
 
-### `fenix-launcher.exe` v1.3.2 (Tauri 2 + WebView2, RU / EN)
+### `fenix-launcher.exe` v1.3.3 (Tauri 2 + WebView2, RU / EN)
 - **Управление клавиатурой и мышью как в VODKA по умолчанию (`DARNER_PC_CONTROLS=darner`, `bindings.ini`):** автоматически применяется для всех пользователей (включая обновления поверх `v1.3.1`), с живым переназначением клавиш в `F1 → Controls` и переключателем `VODKA ↔ TrueKeys` в **Настройки → Управление**.
 - **Лимит стриминга `1500 МБ` (`DARNER_STREAM_BUDGET_MB=1500`) по умолчанию для всех пользователей** + настройка в **Настройки → Дополнительно → Память и драйвер** (убирает PCIe-голодание и деградацию FPS на 6 ГБ видеокартах в длинных сессиях и миссиях).
 - **Переключатели DLC (`Настройки → Игра → Дополнительный контент (DLC)`):** тумблеры **Ultimate Edition** (`9PN4LLBR8RCH`) и **Набор Vice City / Vice City Pack** (`9PLVSSH8849X`), передаваемые в `fenix.exe` через `DARNER_OWNED` (как в VODKA, с сохранением настроек F1-меню).

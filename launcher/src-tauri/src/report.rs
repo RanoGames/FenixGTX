@@ -5,11 +5,14 @@ use std::{fs, io::Write};
 pub async fn create_report() -> Result<String, String> {
     let root = settings::base_dir();
     let scan = logscan::summary(&root).map_err(|e| e.to_string())?;
-    let checks = crate::checks::inspect(std::path::Path::new(
-        &settings::load_launcher_config(&root).game_exe,
-    ));
+    let hw = hardware::detect_hardware();
+    let checks = crate::checks::inspect(
+        std::path::Path::new(&settings::load_launcher_config(&root).game_exe),
+        &hw.vendor,
+        &hw.driver_version,
+    );
     // Never include original log lines, configuration files, user IDs or paths.
-    let data = serde_json::json!({"launcher":settings::LAUNCHER_VERSION,"pc":hardware::detect_hardware(),"missing":checks.missing,"graphics_bytes":checks.graphics_bytes,"commit_mb":checks.memory.commit_mb,"intel":checks.intel_warning,"session":scan});
+    let data = serde_json::json!({"launcher":settings::LAUNCHER_VERSION,"pc":hw,"missing":checks.missing,"graphics_bytes":checks.graphics_bytes,"commit_mb":checks.memory.commit_mb,"intel":checks.intel_warning,"nvidia_621":checks.nvidia_621_warning,"tdr_delay_secs":checks.tdr_delay_secs,"session":scan});
     let json = serde_json::to_string_pretty(&data).map_err(|e| e.to_string())?;
     let text = redact::clean(&json, &std::env::var("USERNAME").unwrap_or_default());
     let out = root.join("logs");

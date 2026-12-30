@@ -67,6 +67,11 @@ impl Scan {
         for marker in [
             "DXGI_ERROR_DEVICE_REMOVED",
             "DXGI_ERROR_DEVICE_HUNG",
+            "0x887A0005",
+            "0x887A0006",
+            "0xC0000409",
+            "0xC0000005",
+            "nvwgf2umx.dll",
             "NvAPI_DRS_SetSetting: -137",
         ] {
             if line.contains(marker) && !self.errors.contains(&marker) {

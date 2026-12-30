@@ -32,6 +32,7 @@ pub struct LauncherConfig {
     pub opacity: u8,
     pub addon_ultimate: bool,
     pub addon_vice_city: bool,
+    pub smart_boost: bool,
 }
 
 impl Default for LauncherConfig {
@@ -56,6 +57,7 @@ impl Default for LauncherConfig {
             opacity: 56,
             addon_ultimate: false,
             addon_vice_city: false,
+            smart_boost: false,
         }
     }
 }
@@ -68,15 +70,28 @@ pub struct GameSettings {
     pub upscaler: String,
     pub upscaler_mode: String,
     pub upscaler_sharpening: String,
+    pub upscaler_sharpener: String,
+    pub mip_bias: String,
     pub frame_generation: String,
     pub frame_generator: String,
     pub reflex: String,
     pub texture_detail: String,
+    pub texture_upgrades_a_frame: String,
     pub nvapi_cvv: String,
     pub draw_distance: String,
     pub crowd_density: String,
     pub traffic_density: String,
     pub motion_blur: String,
+    pub vignette: String,
+    pub depth_of_field: String,
+    pub color_filter: String,
+    pub filter_strength: String,
+    pub vibrance: String,
+    pub contrast: String,
+    pub post_sharpen: String,
+    pub light_glow: String,
+    pub reflection_estimate: String,
+    pub fog_cap: String,
     pub gamma: String,
     pub sync_interval: String,
     pub first_person: String,
@@ -100,15 +115,28 @@ impl GameSettings {
             upscaler: "fsr".into(),
             upscaler_mode: "performance".into(),
             upscaler_sharpening: "0.2".into(),
+            upscaler_sharpener: "nis".into(),
+            mip_bias: "auto-soft".into(),
             frame_generation: "2x".into(),
             frame_generator: "fsr".into(),
             reflex: "off".into(),
             texture_detail: "2 levels down".into(),
+            texture_upgrades_a_frame: "20".into(),
             nvapi_cvv: "default".into(),
             draw_distance: "30%".into(),
             crowd_density: "10%".into(),
             traffic_density: "10%".into(),
             motion_blur: "off".into(),
+            vignette: "off".into(),
+            depth_of_field: "off".into(),
+            color_filter: "oled".into(),
+            filter_strength: "100%".into(),
+            vibrance: "0%".into(),
+            contrast: "0%".into(),
+            post_sharpen: "0%".into(),
+            light_glow: "35%".into(),
+            reflection_estimate: "off".into(),
+            fog_cap: "0.5".into(),
             gamma: "default".into(),
             sync_interval: "default".into(),
             first_person: "off".into(),
@@ -126,15 +154,28 @@ impl GameSettings {
             upscaler: "fsr".into(),
             upscaler_mode: "balanced".into(),
             upscaler_sharpening: "0.2".into(),
+            upscaler_sharpener: "nis".into(),
+            mip_bias: "auto-soft".into(),
             frame_generation: "2x".into(),
             frame_generator: "fsr".into(),
             reflex: "off".into(),
             texture_detail: "1 level down".into(),
+            texture_upgrades_a_frame: "40".into(),
             nvapi_cvv: "default".into(),
             draw_distance: "40%".into(),
             crowd_density: "25%".into(),
             traffic_density: "25%".into(),
             motion_blur: "off".into(),
+            vignette: "off".into(),
+            depth_of_field: "off".into(),
+            color_filter: "oled".into(),
+            filter_strength: "100%".into(),
+            vibrance: "0%".into(),
+            contrast: "0%".into(),
+            post_sharpen: "0%".into(),
+            light_glow: "35%".into(),
+            reflection_estimate: "on".into(),
+            fog_cap: "0.5".into(),
             gamma: "default".into(),
             sync_interval: "default".into(),
             first_person: "off".into(),
@@ -152,15 +193,28 @@ impl GameSettings {
             upscaler: "xess".into(),
             upscaler_mode: "balanced".into(),
             upscaler_sharpening: "0.2".into(),
+            upscaler_sharpener: "nis".into(),
+            mip_bias: "auto-soft".into(),
             frame_generation: "2x".into(),
             frame_generator: "xess".into(),
             reflex: "off".into(),
             texture_detail: "1 level down".into(),
+            texture_upgrades_a_frame: "80".into(),
             nvapi_cvv: "default".into(),
             draw_distance: "50%".into(),
             crowd_density: "40%".into(),
             traffic_density: "40%".into(),
             motion_blur: "off".into(),
+            vignette: "off".into(),
+            depth_of_field: "off".into(),
+            color_filter: "oled".into(),
+            filter_strength: "100%".into(),
+            vibrance: "0%".into(),
+            contrast: "0%".into(),
+            post_sharpen: "0%".into(),
+            light_glow: "35%".into(),
+            reflection_estimate: "on".into(),
+            fog_cap: "0.5".into(),
             gamma: "default".into(),
             sync_interval: "default".into(),
             first_person: "off".into(),
@@ -178,15 +232,28 @@ impl GameSettings {
             upscaler: "xess".into(),
             upscaler_mode: "quality".into(),
             upscaler_sharpening: "0.2".into(),
+            upscaler_sharpener: "nis".into(),
+            mip_bias: "auto-soft".into(),
             frame_generation: "off".into(),
             frame_generator: "fsr".into(),
             reflex: "on".into(),
             texture_detail: "full".into(),
+            texture_upgrades_a_frame: "80".into(),
             nvapi_cvv: "default".into(),
             draw_distance: "80%".into(),
             crowd_density: "75%".into(),
             traffic_density: "75%".into(),
             motion_blur: "off".into(),
+            vignette: "off".into(),
+            depth_of_field: "on".into(),
+            color_filter: "oled".into(),
+            filter_strength: "100%".into(),
+            vibrance: "0%".into(),
+            contrast: "0%".into(),
+            post_sharpen: "0%".into(),
+            light_glow: "35%".into(),
+            reflection_estimate: "on".into(),
+            fog_cap: "0.5".into(),
             gamma: "default".into(),
             sync_interval: "default".into(),
             first_person: "off".into(),
@@ -205,19 +272,32 @@ impl GameSettings {
             ("upscaler", &self.upscaler),
             ("upscaler_mode", &self.upscaler_mode),
             ("upscaler_sharpening", &self.upscaler_sharpening),
+            ("upscaler_sharpener", &self.upscaler_sharpener),
+            ("mip_bias", &self.mip_bias),
             ("frame_generation", &self.frame_generation),
             ("frame_generator", &self.frame_generator),
             ("reflex", &self.reflex),
             ("texture_detail", &self.texture_detail),
+            ("texture_upgrades_a_frame", &self.texture_upgrades_a_frame),
             ("nvapi_cvv", &self.nvapi_cvv),
             ("first_person", &self.first_person),
             ("exposure", &self.exposure),
+            ("color_filter", &self.color_filter),
+            ("filter_strength", &self.filter_strength),
+            ("vibrance", &self.vibrance),
+            ("contrast", &self.contrast),
+            ("post_sharpen", &self.post_sharpen),
+            ("light_glow", &self.light_glow),
+            ("reflection_estimate", &self.reflection_estimate),
+            ("fog_cap", &self.fog_cap),
             ("hud_placement", &self.hud_placement),
             ("hud_scale", &self.hud_scale),
             ("crowd_density", &self.crowd_density),
             ("traffic_density", &self.traffic_density),
             ("draw_distance", &self.draw_distance),
             ("motion_blur", &self.motion_blur),
+            ("vignette", &self.vignette),
+            ("depth_of_field", &self.depth_of_field),
             ("gamma", &self.gamma),
             ("sync_interval", &self.sync_interval),
         ]
@@ -331,6 +411,12 @@ pub fn read_game_settings(root: &Path) -> GameSettings {
     if let Some(v) = get("upscaler_sharpening") {
         out.upscaler_sharpening = v;
     }
+    if let Some(v) = get("upscaler_sharpener") {
+        out.upscaler_sharpener = v;
+    }
+    if let Some(v) = get("mip_bias") {
+        out.mip_bias = v;
+    }
     if let Some(v) = get("frame_generation") {
         out.frame_generation = v;
     }
@@ -342,6 +428,9 @@ pub fn read_game_settings(root: &Path) -> GameSettings {
     }
     if let Some(v) = get("texture_detail") {
         out.texture_detail = v;
+    }
+    if let Some(v) = get("texture_upgrades_a_frame") {
+        out.texture_upgrades_a_frame = v;
     }
     if let Some(v) = get("nvapi_cvv") {
         out.nvapi_cvv = v;
@@ -357,6 +446,36 @@ pub fn read_game_settings(root: &Path) -> GameSettings {
     }
     if let Some(v) = get("motion_blur") {
         out.motion_blur = v;
+    }
+    if let Some(v) = get("vignette") {
+        out.vignette = v;
+    }
+    if let Some(v) = get("depth_of_field") {
+        out.depth_of_field = v;
+    }
+    if let Some(v) = get("color_filter") {
+        out.color_filter = v;
+    }
+    if let Some(v) = get("filter_strength") {
+        out.filter_strength = v;
+    }
+    if let Some(v) = get("vibrance") {
+        out.vibrance = v;
+    }
+    if let Some(v) = get("contrast") {
+        out.contrast = v;
+    }
+    if let Some(v) = get("post_sharpen") {
+        out.post_sharpen = v;
+    }
+    if let Some(v) = get("light_glow") {
+        out.light_glow = v;
+    }
+    if let Some(v) = get("reflection_estimate") {
+        out.reflection_estimate = v;
+    }
+    if let Some(v) = get("fog_cap") {
+        out.fog_cap = v;
     }
     if let Some(v) = get("gamma") {
         out.gamma = v;
@@ -487,6 +606,39 @@ mod tests {
                 s.frame_generation.as_str()
             ),
             ("xess", "balanced", "xess", "2x")
-        )
+        );
+        assert_eq!(
+            (
+                s.color_filter.as_str(),
+                s.light_glow.as_str(),
+                s.mip_bias.as_str(),
+                s.fog_cap.as_str(),
+                s.reflection_estimate.as_str(),
+                s.upscaler_sharpener.as_str()
+            ),
+            ("oled", "35%", "auto-soft", "0.5", "on", "nis")
+        );
+    }
+    #[test]
+    fn graphics_visual_settings_roundtrip() {
+        let root = tempfile::tempdir().unwrap();
+        let mut s = GameSettings::quality_preset();
+        s.color_filter = "vice_35mm".into();
+        s.filter_strength = "80%".into();
+        s.vibrance = "+15%".into();
+        s.contrast = "+10%".into();
+        s.post_sharpen = "20%".into();
+        s.light_glow = "25%".into();
+        save_game_settings(root.path(), &s).unwrap();
+        let loaded = read_game_settings(root.path());
+        assert_eq!(loaded.color_filter, "vice_35mm");
+        assert_eq!(loaded.filter_strength, "80%");
+        assert_eq!(loaded.vibrance, "+15%");
+        assert_eq!(loaded.contrast, "+10%");
+        assert_eq!(loaded.post_sharpen, "20%");
+        assert_eq!(loaded.light_glow, "25%");
+        assert_eq!(loaded.texture_upgrades_a_frame, "80");
+        assert_eq!(loaded.fog_cap, "0.5");
+        assert_eq!(loaded.reflection_estimate, "on");
     }
 }

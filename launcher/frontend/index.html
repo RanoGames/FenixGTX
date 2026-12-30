@@ -13,7 +13,7 @@
       <div class="topbar-left">
         <div class="brand-lockup">
           <img src="assets/fenix-logo.png" alt="Fenix" class="brand-icon" />
-          <span class="brand-word">Fenix GTX</span><b class="edition">1.3.2</b>
+          <span class="brand-word">Fenix GTX</span><b class="edition">1.3.3</b>
         </div>
 
         <nav class="main-tabs"><button class="skew-tab" data-main="home"><svg viewBox="0 0 24 24" width="23" height="23" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/></svg><span data-i18n="top.home"></span></button>
@@ -128,6 +128,9 @@
               <div class="group-title" data-i18n="grp.image">Image quality</div>
               <div id="rows-graphics-image"></div>
 
+              <div class="group-title" data-i18n="grp.color">Color &amp; Lighting (OLED / Filters)</div>
+              <div id="rows-graphics-color"></div>
+
               <div class="group-title" data-i18n="grp.fg">Frame generation</div>
               <div id="rows-graphics-fg"></div>
 
@@ -184,6 +187,7 @@
                 </div>
               </div>
               <div id="rows-launcher-opts"></div>
+              <div class="setting-row"><span id="boostLabel"></span><button class="toggle" id="boostToggle"></button></div>
               <div class="group-title" id="hudTitle"></div>
               <div class="setting-row"><span id="hudLabel"></span><button class="toggle" id="hudEnabled"></button></div>
               <label class="setting-row"><span id="detailLabel"></span><select id="detail"></select></label>
@@ -301,7 +305,7 @@
           <div class="health-grid">
             <div class="health-left">
               <div class="check-card" id="healthRows"></div>
-              <div class="rec-header" id="pcTitle"></div><div id="preflight" class="rec-list"></div><button class="flat-btn" id="pagefile"></button>
+              <div class="rec-header" id="pcTitle"></div><div id="preflight" class="rec-list"></div><div class="head-actions"><button class="flat-btn" id="pagefile"></button><button class="flat-btn" id="tdrBtn"></button></div>
               <div class="rec-list" id="recList"></div>
             </div>
 
@@ -362,7 +366,7 @@
                 <span class="muted-val" id="updChannelNote">Channel: stable</span>
               </div>
               <div class="ver-row">
-                <div><small data-i18n="upd.installed">Installed</small><strong id="verInstalled">v1.3.2</strong></div>
+                <div><small data-i18n="upd.installed">Installed</small><strong id="verInstalled">v1.3.3</strong></div>
                 <div><small data-i18n="upd.latest">Latest on GitHub</small><strong id="verRemote">—</strong></div>
               </div>
               <div class="head-actions" style="margin-top:14px">
@@ -405,7 +409,7 @@
     <!-- PERSISTENT BOTTOM FOOTER BAR (layout) -->
     <footer class="bottombar">
       <div class="bot-left" id="btnBottomUpdate">
-        <div class="bot-ver" id="bottomVer">v1.3.2</div>
+        <div class="bot-ver" id="bottomVer">v1.3.3</div>
         <div class="bot-upd" id="bottomUpdHint">Check for updates</div>
       </div>
 

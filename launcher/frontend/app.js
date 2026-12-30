@@ -10,15 +10,28 @@ const DEFAULTS = {
   upscaler: "fsr",
   upscaler_mode: "balanced",
   upscaler_sharpening: "0.2",
+  upscaler_sharpener: "nis",
+  mip_bias: "auto-soft",
   frame_generation: "off",
   frame_generator: "fsr",
   reflex: "off",
   texture_detail: "1 level down",
+  texture_upgrades_a_frame: "40",
   nvapi_cvv: "default",
   draw_distance: "40%",
   crowd_density: "25%",
   traffic_density: "25%",
   motion_blur: "off",
+  vignette: "off",
+  depth_of_field: "off",
+  color_filter: "oled",
+  filter_strength: "100%",
+  vibrance: "0%",
+  contrast: "0%",
+  post_sharpen: "0%",
+  light_glow: "35%",
+  reflection_estimate: "on",
+  fog_cap: "0.5",
   gamma: "default",
   sync_interval: "default",
   first_person: "off",
@@ -40,6 +53,58 @@ const HELP_DB = {
   upscaler_sharpening: {
     ru: { t: "Резкость (RCAS / NIS)", d: "Уровень дополнительной резкости после XeSS/FSR/DLSS. Значение 0.2 убирает мыло без перешарпа.", imp: [["Влияние на FPS", "Минимальное"]] },
     en: { t: "Sharpness", d: "Post-upscale sharpening strength (RCAS/CAS/NIS for XeSS/DLSS, native RCAS for FSR). 0.2 is recommended.", imp: [["FPS impact", "Minimal"]] }
+  },
+  upscaler_sharpener: {
+    ru: { t: "Фильтр резкости (NIS / RCAS / CAS)", d: "NIS (Despeckle) убирает одиночные тёмные/светлые точки апскейлера и ограничивает зернистость в тенях (как в Potato v5.0.10). RCAS — классический фильтр AMD.", imp: [["Влияние на FPS", "Нулевое"], ["Чистота картинки", "NIS = без зерна"]] },
+    en: { t: "Sharpening filter (NIS / RCAS / CAS)", d: "NIS (Despeckle) removes lone upscaler dark/bright pixels and clamps crawling shadow grain (from Potato v5.0.10). RCAS/CAS are AMD sharpeners.", imp: [["FPS impact", "Zero"], ["Clarity", "NIS = clean edges"]] }
+  },
+  mip_bias: {
+    ru: { t: "Чёткость текстур (Mip Bias)", d: "Компенсирует замыливание текстур асфальта и зданий при апскейлинге. Auto-Soft даёт резкие текстуры без мерцания и потери FPS.", imp: [["Влияние на FPS", "Нулевое"], ["Детализация", "Высокая"]] },
+    en: { t: "Texture LOD bias (Mip Bias)", d: "Prevents blurry road and building textures under upscaling. Auto-Soft keeps textures crisp with zero shimmer or FPS cost.", imp: [["FPS impact", "Zero"], ["Crispness", "High"]] }
+  },
+  color_filter: {
+    ru: { t: "Цветовой фильтр (OLED / Кино)", d: "Цветокоррекция сцены (интерфейс и HUD не затрагиваются!). OLED даёт глубокий чёрный, сочные цвета с защитой оттенков кожи и читаемые ночи.", imp: [["Влияние на FPS", "Нулевое (~0.02 мс)"], ["HUD / интерфейс", "Не искажается"]] },
+    en: { t: "Color filter (OLED / Film)", d: "Scene-only color grading (HUD/UI stays untouched). OLED delivers deep blacks, rich skin-protected colors, and readable dark interiors.", imp: [["FPS impact", "Zero (~0.02 ms)"], ["HUD / UI", "Untouched"]] }
+  },
+  filter_strength: {
+    ru: { t: "Сила фильтра", d: "Насколько сильно смешивается выбранный цветовой пресет с исходной картинкой (0%–100%). Меняется на лету в F1.", imp: [["Применение", "Мгновенно (F1)"]] },
+    en: { t: "Filter strength", d: "Blend strength of the active color preset (0%–100%). Adjusts live in F1.", imp: [["Applies", "Live in F1"]] }
+  },
+  vibrance: {
+    ru: { t: "Насыщенность (Vibrance)", d: "Усиливает приглушённые цвета с защитой оттенков кожи (-20%..+40%). Не затрагивает HUD.", imp: [["Влияние на FPS", "Нулевое"]] },
+    en: { t: "Color vibrance", d: "Boosts muted colors while protecting skin tones (-20%..+40%). Scene only.", imp: [["FPS impact", "Zero"]] }
+  },
+  contrast: {
+    ru: { t: "Киноконтраст (S-кривая)", d: "Мягкая S-кривая контраста для глубины теней и объёма света (-15%..+25%).", imp: [["Влияние на FPS", "Нулевое"]] },
+    en: { t: "Filmic contrast", d: "Soft filmic S-curve contrast for deeper blacks and punchier highlights (-15%..+25%).", imp: [["FPS impact", "Zero"]] }
+  },
+  post_sharpen: {
+    ru: { t: "Финальная резкость (CAS-lite)", d: "Лёгкий 5-tap фильтр резкости поверх финальной сцены (до наложения HUD). 0% — выкл.", imp: [["Влияние на FPS", "Минимальное"]] },
+    en: { t: "Post sharpen (CAS-lite)", d: "Lightweight 5-tap edge-aware sharpening on the final scene before HUD composite. 0% = off.", imp: [["FPS impact", "Minimal"]] }
+  },
+  light_glow: {
+    ru: { t: "Свечение ламп (Bloom)", d: "Убирает чрезмерный «молочный» засвет от фонарей, фар и клубов. 35% (как в Potato) делает свет чистым и выразительным; 100% — консольный сток.", imp: [["Влияние на FPS", "Нулевое"], ["Рекомендуется", "35%"]] },
+    en: { t: "Light glow (Bloom)", d: "Tames overly bright console bloom and lamp glare. 35% (Potato default) keeps headlights and neon crisp instead of washed out; 100% = stock.", imp: [["FPS impact", "Zero"], ["Recommended", "35%"]] }
+  },
+  reflection_estimate: {
+    ru: { t: "Отражения без RT", d: "Строит приближённые цветные отражения окружения на авто, лужах и стёклах на видеокартах без RT (GTX 1660 и др.).", imp: [["Картинка без RT", "Намного живее"], ["Влияние на FPS", "Низкое"]] },
+    en: { t: "No-RT reflections", d: "Estimates colored environment reflections on cars, puddles, and glass when ray tracing is off (GTX cards).", imp: [["No-RT visuals", "Much richer"], ["FPS impact", "Low"]] }
+  },
+  fog_cap: {
+    ru: { t: "Ограничение дымки (No-RT)", d: "Убирает белёсый «молочный» туман в помещениях и на улицах при отключённом RT. 0.5 — оптимальный баланс.", imp: [["Чёткость", "Убирает пелену"], ["Рекомендуется", "0.5"]] },
+    en: { t: "Fog brightness cap (No-RT)", d: "Prevents washed-out milky indoor haze when ray tracing is off. 0.5 gives crisp interiors.", imp: [["Clarity", "Removes milky haze"], ["Recommended", "0.5"]] }
+  },
+  texture_upgrades_a_frame: {
+    ru: { t: "Подгрузка текстур за кадр", d: "Сколько текстур движок успевает подгрузить за 1 кадр. 40–80 убирает «мыльные» дороги и вывески при быстрой езде (консольный сток — 5).", imp: [["Мыло в движении", "Убирает"], ["Рекомендуется", "40–80"]] },
+    en: { t: "Texture upgrades per frame", d: "Max texture mip upgrades per frame. 40–80 eliminates blurry road and sign pop-in while driving fast (stock console = 5).", imp: [["Driving clarity", "Much sharper"], ["Recommended", "40–80"]] }
+  },
+  vignette: {
+    ru: { t: "Виньетка", d: "Затемнение углов экрана. Off делает картинку чище и светлее на краях.", imp: [["Чёткость краёв", "Выше при Off"]] },
+    en: { t: "Vignette", d: "Darkened screen corners. Off gives a cleaner, brighter frame.", imp: [["Edge clarity", "Cleaner Off"]] }
+  },
+  depth_of_field: {
+    ru: { t: "Глубина резкости (DoF)", d: "Размытие заднего плана. Off оставляет весь город чётким и экономит GPU.", imp: [["Чёткость дали", "Выше при Off"]] },
+    en: { t: "Depth of field", d: "Background camera blur. Off keeps distant city detail crisp and saves GPU time.", imp: [["Distance clarity", "Sharper Off"]] }
   },
   frame_generation: {
     ru: { t: "Генерация кадров (FG)", d: "Удваивает плавность (24–25 → ~48–50 FPS). Требует ~200–300 МБ доп. VRAM.", imp: [["Плавность", "2× (~48–50 FPS)"], ["VRAM", "+250 МБ"]] },
@@ -126,7 +191,7 @@ const I18N = {
     "sub.launcher": "Лаунчер", "sub.advanced": "Дополнительно",
     "sub.health": "Состояние", "sub.runtimes": "Рантаймы", "sub.updates": "Обновления", "sub.logs": "Логи",
     "sub.saves": "Файлы сохранений", "sub.mods": "Установленные моды",
-    "set.console": "Профиль консоли", "grp.image": "Качество изображения", "grp.fg": "Генерация кадров",
+    "set.console": "Профиль консоли", "grp.image": "Качество изображения", "grp.color": "Цвет и свет (OLED / Фильтры)", "grp.fg": "Генерация кадров",
     "grp.input": "Задержка ввода", "grp.detail": "Детализация", "grp.effects": "Эффекты",
     "grp.screen": "Экран", "grp.brightness": "Яркость и синхронизация", "grp.controls": "Клавиатура, мышь и TrueKeys",
     "grp.addons": "Дополнительный контент (DLC)", "grp.general": "Общие и камера", "grp.hud": "Интерфейс (HUD)", "grp.launcher": "Лаунчер и путь к игре",
@@ -151,7 +216,7 @@ const I18N = {
     "sub.launcher": "Launcher", "sub.advanced": "Advanced",
     "sub.health": "Health", "sub.runtimes": "Runtimes", "sub.updates": "Updates", "sub.logs": "Logs",
     "sub.saves": "Save files", "sub.mods": "Installed mods",
-    "set.console": "Console quality", "grp.image": "Image quality", "grp.fg": "Frame generation",
+    "set.console": "Console quality", "grp.image": "Image quality", "grp.color": "Color & Lighting (OLED / Filters)", "grp.fg": "Frame generation",
     "grp.input": "Input delay", "grp.detail": "Detail", "grp.effects": "Effects",
     "grp.screen": "Screen", "grp.brightness": "Brightness & Sync", "grp.controls": "Keyboard, Mouse & TrueKeys",
     "grp.addons": "Additional Content (DLC)", "grp.general": "General & Camera", "grp.hud": "HUD", "grp.launcher": "Launcher & Game Path",
@@ -186,6 +251,40 @@ const SCHEMA = {
       vals: ["off", "0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "1"],
       fmt: (v) => v === "off" ? "Off" : v === "0.2" ? "Auto (0.2)" : v
     },
+    { key: "upscaler_sharpener", type: "step", label: { ru: "Фильтр резкости", en: "Sharpening filter" }, opts: [
+      { v: "nis", l: "NIS (Despeckle)" }, { v: "rcas", l: "AMD RCAS" }, { v: "cas", l: "AMD CAS" }
+    ]},
+    { key: "mip_bias", type: "step", label: { ru: "Чёткость текстур (Mip Bias)", en: "Texture LOD bias" }, opts: [
+      { v: "off", l: "Off" }, { v: "auto-soft", l: "Auto-Soft" }, { v: "auto", l: "Auto" },
+      { v: "-0.5", l: "-0.5" }, { v: "-1", l: "-1.0" }, { v: "-1.5", l: "-1.5" }
+    ]},
+  ],
+  "rows-graphics-color": [
+    { key: "color_filter", type: "step", label: { ru: "Цветовой фильтр", en: "Color filter" }, opts: [
+      { v: "off", l: "Off" }, { v: "oled", l: "OLED" }, { v: "natural_optics", l: "Natural Optics" },
+      { v: "vice_35mm", l: "Vice 35mm" }, { v: "golden_coast", l: "Golden Coast" },
+      { v: "midnight_800t", l: "Midnight 800T" }, { v: "editorial_400", l: "Editorial 400" },
+      { v: "silver_action", l: "Silver Action" }, { v: "noir", l: "Noir" }
+    ]},
+    { key: "filter_strength", type: "slider", label: { ru: "Сила фильтра", en: "Filter strength" },
+      vals: ["0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%"] },
+    { key: "light_glow", type: "slider", label: { ru: "Свечение ламп (Bloom)", en: "Light glow (bloom)" },
+      vals: ["0%", "15%", "25%", "35%", "50%", "75%", "100%"],
+      fmt: (v) => v === "35%" ? "35% (Balanced)" : v === "100%" ? "100% (Stock)" : v
+    },
+    { key: "vibrance", type: "slider", label: { ru: "Насыщенность (Vibrance)", en: "Vibrance" },
+      vals: ["-20%", "-10%", "0%", "+5%", "+10%", "+15%", "+20%", "+25%", "+30%", "+40%"] },
+    { key: "contrast", type: "slider", label: { ru: "Киноконтраст", en: "Filmic contrast" },
+      vals: ["-15%", "-10%", "-5%", "0%", "+5%", "+10%", "+15%", "+20%", "+25%"] },
+    { key: "post_sharpen", type: "slider", label: { ru: "Финальная резкость (CAS)", en: "Post sharpen (CAS)" },
+      vals: ["0%", "10%", "15%", "20%", "25%", "30%", "40%", "50%"] },
+    { key: "reflection_estimate", type: "step", label: { ru: "Отражения без RT", en: "No-RT reflections" }, opts: [
+      { v: "off", l: "Off" }, { v: "on", l: "On" }
+    ]},
+    { key: "fog_cap", type: "step", label: { ru: "Ограничение дымки (No-RT)", en: "Fog brightness cap" }, opts: [
+      { v: "0.5", l: "0.5 (Crisp)" }, { v: "0.6", l: "0.6" }, { v: "0.75", l: "0.75" },
+      { v: "1", l: "1.0" }, { v: "1.5", l: "1.5" }, { v: "no cap", l: "No cap" }
+    ]},
   ],
   "rows-graphics-fg": [
     { key: "frame_generation", type: "step", label: { ru: "Генерация кадров", en: "Frame generation" }, tag: "Heavy VRAM", opts: [
@@ -204,6 +303,9 @@ const SCHEMA = {
     { key: "texture_detail", type: "step", label: { ru: "Качество текстур", en: "Texture quality" }, opts: [
       { v: "full", l: "Full" }, { v: "1 level down", l: "Half (6 GB)" }, { v: "2 levels down", l: "Quarter (4 GB)" }
     ]},
+    { key: "texture_upgrades_a_frame", type: "step", label: { ru: "Подгрузка текстур/кадр", en: "Texture upgrades/frame" }, opts: [
+      { v: "5", l: "5 (Stock)" }, { v: "10", l: "10" }, { v: "20", l: "20" }, { v: "40", l: "40" }, { v: "80", l: "80 (Fast)" }
+    ]},
     { key: "draw_distance", type: "slider", label: { ru: "Дальность прорисовки", en: "Draw distance" },
       vals: ["20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%", "125%", "150%"] },
     { key: "crowd_density", type: "slider", label: { ru: "Плотность пешеходов", en: "Pedestrian density" },
@@ -213,6 +315,12 @@ const SCHEMA = {
   ],
   "rows-graphics-effects": [
     { key: "motion_blur", type: "step", label: { ru: "Размытие в движении", en: "Motion blur" }, opts: [
+      { v: "off", l: "Off" }, { v: "on", l: "On" }
+    ]},
+    { key: "vignette", type: "step", label: { ru: "Виньетка", en: "Vignette" }, opts: [
+      { v: "off", l: "Off" }, { v: "on", l: "On" }
+    ]},
+    { key: "depth_of_field", type: "step", label: { ru: "Глубина резкости (DoF)", en: "Depth of field" }, opts: [
       { v: "off", l: "Off" }, { v: "on", l: "On" }
     ]},
   ],

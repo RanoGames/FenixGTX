@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod boost;
 mod checks;
 mod elevate;
 mod hardware;
@@ -170,7 +171,11 @@ fn get_state() -> AppStateSnapshot {
         launcher_version: format!("v{LAUNCHER_VERSION}"),
         github_repo: GITHUB_REPO.to_string(),
         base_dir: root.to_string_lossy().to_string(),
-        checks: checks::inspect(Path::new(&config.game_exe)),
+        checks: checks::inspect(
+            Path::new(&config.game_exe),
+            &hardware.vendor,
+            &hardware.driver_version,
+        ),
         config,
         game_settings,
         hardware,
@@ -399,7 +404,7 @@ async fn cmd_launch_game(app: AppHandle) -> Result<String, String> {
     if cfg.game_exe.is_empty() || !game_path.is_file() {
         return Err("Game path (game_scarlett_master.exe) is not set.".into());
     }
-    let checks = checks::inspect(game_path);
+    let checks = checks::inspect(game_path, "", "");
     if !checks.missing.is_empty() {
         return Err(format!(
             "Missing / Не найдены: {}",
@@ -505,6 +510,22 @@ async fn fix_pagefile(shown: pagefile::PageFile) -> Result<pagefile::State, Stri
 }
 
 #[tauri::command]
+async fn cmd_set_tdr_delay(enable: bool) -> Result<u32, String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let flag = if enable {
+        elevate::TDR_SET
+    } else {
+        elevate::TDR_RESET
+    };
+    let code = elevate::run(&exe, flag)?;
+    if code == 0 {
+        Ok(checks::read_tdr_delay())
+    } else {
+        Err(format!("TdrDelay update failed (code {code})"))
+    }
+}
+
+#[tauri::command]
 fn cmd_run_tool(tool: String) -> Result<String, String> {
     let _lock = native::exclusive(&base_dir())?;
     let root = base_dir();
@@ -596,8 +617,11 @@ fn cmd_open_folder(which: String) -> Result<(), String> {
 }
 
 fn main() {
-    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new(elevate::PAGE_FILE)) {
-        std::process::exit(pagefile::apply() as i32)
+    match std::env::args_os().nth(1).as_deref().and_then(|s| s.to_str()) {
+        Some(elevate::PAGE_FILE) => std::process::exit(pagefile::apply() as i32),
+        Some(elevate::TDR_SET) => std::process::exit(checks::apply_tdr(true) as i32),
+        Some(elevate::TDR_RESET) => std::process::exit(checks::apply_tdr(false) as i32),
+        _ => {}
     }
     selfupdate::cleanup();
     tauri::Builder::default()
@@ -641,6 +665,7 @@ fn main() {
             cmd_read_log,
             cmd_run_nv_profile,
             fix_pagefile,
+            cmd_set_tdr_delay,
             cmd_run_tool,
             cmd_open_folder,
         ])

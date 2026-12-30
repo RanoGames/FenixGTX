@@ -78,12 +78,97 @@ fn unstable_intel(cpu: &str) -> bool {
             })
 }
 
+/// Windows `TdrDelay` (seconds before WDDM resets a busy GPU driver; default 2 s when unset).
+pub const TDR_RECOMMENDED: u32 = 10;
+
+pub fn read_tdr_delay() -> u32 {
+    let mut val = 0u32;
+    let mut size = std::mem::size_of::<u32>() as u32;
+    // SAFETY: stack u32 buffer and exact byte length.
+    let r = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            windows::core::w!(r"SYSTEM\CurrentControlSet\Control\GraphicsDrivers"),
+            windows::core::w!("TdrDelay"),
+            RRF_RT_REG_DWORD,
+            None,
+            Some((&mut val as *mut u32).cast()),
+            Some(&mut size),
+        )
+    };
+    if r == ERROR_SUCCESS && val > 0 {
+        val
+    } else {
+        2
+    }
+}
+
+/// Elevated helper: sets `TdrDelay = 10` (or deletes it to restore Windows' 2 s default).
+pub fn apply_tdr(enable_10s: bool) -> u32 {
+    let mut key = HKEY::default();
+    // SAFETY: standard HKLM registry write executed only in elevated subprocess.
+    unsafe {
+        if RegOpenKeyExW(
+            HKEY_LOCAL_MACHINE,
+            windows::core::w!(r"SYSTEM\CurrentControlSet\Control\GraphicsDrivers"),
+            0,
+            KEY_SET_VALUE,
+            &mut key,
+        ) != ERROR_SUCCESS
+        {
+            return 5;
+        }
+        let res = if enable_10s {
+            let bytes = TDR_RECOMMENDED.to_le_bytes();
+            RegSetValueExW(
+                key,
+                windows::core::w!("TdrDelay"),
+                0,
+                REG_DWORD,
+                Some(&bytes),
+            )
+        } else {
+            let del = RegDeleteValueW(key, windows::core::w!("TdrDelay"));
+            if del == windows::Win32::Foundation::ERROR_FILE_NOT_FOUND {
+                ERROR_SUCCESS
+            } else {
+                del
+            }
+        };
+        let _ = RegCloseKey(key);
+        res.0
+    }
+}
+
+/// Converts DXGI NVIDIA driver string (e.g. `32.0.16.2147`) to marketing version (`(621, 47)`).
+fn nvidia_marketing_version(driver: &str) -> Option<(u32, u32)> {
+    let mut parts = driver.trim().split('.');
+    let _a: u32 = parts.next()?.parse().ok()?;
+    let _b: u32 = parts.next()?.parse().ok()?;
+    let c: u32 = parts.next()?.parse().ok()?;
+    let d: u32 = parts.next()?.parse().ok()?;
+    if d >= 10_000 {
+        return None;
+    }
+    Some(((c % 10) * 100 + d / 100, d % 100))
+}
+
+fn nvidia_621_warning(vendor: &str, driver: &str) -> Option<String> {
+    if !vendor.eq_ignore_ascii_case("NVIDIA") {
+        return None;
+    }
+    let (major, minor) = nvidia_marketing_version(driver)?;
+    (major == 621).then(|| format!("{major}.{minor:02}"))
+}
+
 #[derive(serde::Serialize, Clone, Debug)]
 pub struct Checks {
     pub missing: Vec<String>,
     pub graphics_bytes: Option<u64>,
     pub graphics_ok: bool,
     pub intel_warning: Option<String>,
+    pub nvidia_621_warning: Option<String>,
+    pub tdr_delay_secs: u32,
     pub memory: crate::pagefile::State,
 }
 fn files(exe: &Path) -> (Vec<String>, Option<u64>) {
@@ -109,7 +194,7 @@ fn files(exe: &Path) -> (Vec<String>, Option<u64>) {
             .map(|m| m.len()),
     )
 }
-pub fn inspect(exe: &Path) -> Checks {
+pub fn inspect(exe: &Path, vendor: &str, driver_version: &str) -> Checks {
     let (missing, graphics_bytes) = files(exe);
     let mut buf = [0u16; 256];
     let mut len = 512u32;
@@ -133,6 +218,8 @@ pub fn inspect(exe: &Path) -> Checks {
         graphics_bytes,
         graphics_ok: graphics_bytes == Some(TTPF_BYTES),
         intel_warning,
+        nvidia_621_warning: nvidia_621_warning(vendor, driver_version),
+        tdr_delay_secs: read_tdr_delay(),
         memory: crate::pagefile::state(),
     }
 }
@@ -155,5 +242,14 @@ mod tests {
         assert!(unstable_intel("Intel Core i7-14700KF"));
         assert!(!unstable_intel("Intel i9-13900HX"));
         assert_eq!(microcode_of(&[0, 0, 0, 0, 43, 1, 0, 0]), 0x12b);
+    }
+    #[test]
+    fn detects_nvidia_621_driver() {
+        assert_eq!(nvidia_marketing_version("32.0.16.2147"), Some((621, 47)));
+        assert_eq!(nvidia_marketing_version("32.0.16.1742"), Some((617, 42)));
+        assert_eq!(nvidia_marketing_version("32.0.15.6636"), Some((566, 36)));
+        assert_eq!(nvidia_621_warning("NVIDIA", "32.0.16.2147").as_deref(), Some("621.47"));
+        assert_eq!(nvidia_621_warning("NVIDIA", "32.0.16.1742"), None);
+        assert_eq!(nvidia_621_warning("AMD", "32.0.16.2147"), None);
     }
 }
