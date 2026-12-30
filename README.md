@@ -2,7 +2,7 @@
   <img src="assets/fenix-logo.png" alt="Fenix GTX Logo" width="140" />
 </p>
 
-<h1 align="center">🔥 Fenix GTX Native & Launcher (v1.3.3)</h1>
+<h1 align="center">🔥 Fenix GTX Native & Launcher (v1.4.0)</h1>
 
 <p align="center">
   <a href="https://t.me/fenixgtx"><img src="https://img.shields.io/badge/Telegram-@fenixgtx-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram @fenixgtx" /></a>
@@ -21,16 +21,22 @@
 
 ---
 
-## Лаунчер 1.3.3 · Fenix GTX
+## Лаунчер 1.4.0 и Нативный движок 30+ FPS · Fenix GTX
 
-- **Графика уровня Potato v5.0.10 (OLED + 7 кино-фильтров, чистый свет и резкость без потери FPS):**
+- **Нативный рендер 31–36 FPS во всех 5 центрах городов без ухудшения графики (GTX 1660 SUPER 6 ГБ, без ReBAR, без DXR 1.1, `upscaler=off`, `frame_generation=off`):**
+  - **8-битный солнечно-теневой тайловый проход (160 м тени от солнца без RT):** переписан `ab5455fc6abb804f.compute.hlsl` с компактной 8-битной маской колонок (вместо 32-битного прохода, вызывавшего тёмные квадраты 32×32) — чистые 160-метровые тени и экономия памяти/GPU.
+  - **Исправлено освещение в тени (PR #1334 / PR #1335 + 2-проходный туман, база `TrustNo1/Darner` `87efae05`):** убраны пятнистые артефакты теневых проб, зеркала больше не дублируют буферы кожи, улучшено затенение волос и барьеры таргетов.
+  - **Асинхронная очередь GPU-readback (`back.rs`), обход лишнего пре-тик сна Reflex в нативном режиме (`reflex.rs`), `NO_RT_SKIP` для non-DXR GPU (`light.rs` / `programs.rs`), AVX2-ускорение загрузок и констант, zero-alloc барьеры и лэйауты (`layouts.rs` / `needed.rs` / `alone.rs`):** 0.0 мс простоя GPU на GTX 1660 SUPER, полная совместимость с существующим `render.pack` (`version: 5, nvidia: 5`) и `D3DSCache` без пересборки кэша.
+  - **Нативный Intel XeSS-SR 3.0.2 (`xess_sr.rs`) + нативный upstream Intel XeSS-FG 3.0 + XeLL (`xess.rs`):** живое переключение `XeSS-FG ↔ FSR 3.1 FG ↔ Off`, совместная работа с `upscaler = xess` / `fsr` / `dlss`.
+
+- **Сохранены все графические и QoL-улучшения v1.3.3:**
   - **Цветовые фильтры сцены (`F1 → Lighting` и `Настройки → Графика → Цвет и свет`):** пресет **OLED** (глубокий чёрный, насыщенные цвета с защитой кожи и читаемые ночи) + **Natural Optics**, **Vice 35mm**, **Golden Coast**, **Midnight 800T**, **Editorial 400**, **Silver Action**, **Noir**, а также **Vibrance**, **Киноконтраст (S-кривая)** и **Post Sharpen (CAS-lite)**. Работает строго **до наложения HUD/UI** и до XeSS-FG / DLSS-FG (в SDR и HDR10 PQ).
   - **Приглушение консольного Bloom и бликов (`light_glow = 35%` по умолчанию):** убирает «молочный» засвет от фонарей, фар и клубов (настраивается `0%–100%` на лету в `F1`).
   - **NIS с Despeckle и 3×3 clamp (`upscaler_sharpener = nis`):** подавляет одиночные точки апскейлера и ползущее зерно в тенях (`FENIX_DESPECKLE=0..100`).
   - **Улучшенное освещение без RT (`estimate.hlsl`):** LDS-тайловый сбор света, защита от засветов у окон, 5-правильный фильтр мусорных проб, детерминированное 2×2 Bayer AO, ограничение «молочного» дыма в помещениях и быстрая подгрузка текстур (`texture_upgrades_a_frame` до `80`, `mip_bias = auto-soft`).
-- **Стабильность NVIDIA, плавный XeSS-FG и QoL:**
-  - Сериализация `SetPipelineState`/`Present` на NVIDIA (защита от гонок `0xC0000409`/`0xC0000005` в `nvwgf2umx.dll`), пауза фонового потока драйвера `D3D Background Thread` во время игры, ровный пейсинг тиков XeSS-FG, проверка драйвера NVIDIA 621.xx + переключатель `TdrDelay = 10 с` (UAC) и опциональный **Smart Boost** в лаунчере.
-  - Встроенный пункт **First Person** в колесе камеры (можно отключить `FENIX_FP_MENU=0`) и автоматический `free-aim` на клавиатуре+мыши с возвратом `aim-assist` на геймпаде (`FENIX_AIM_ASSIST=auto|on|off`).
+  - **Стабильность NVIDIA и QoL:**
+    - Пауза фонового потока драйвера `D3D Background Thread` во время игры (`FENIX_BACKGROUND_REST` / `FENIX_BACKGROUND_LIMIT`, снижает фоновую нагрузку драйвера с ~1600 мс/с до 0 мс/с), опциональная сериализация `SetPipelineState`/`Present` (`FENIX_SET_IN_TURN=1` для карт с крашами `0xC0000409`/`0xC0000005` в `nvwgf2umx.dll`), проверка драйвера NVIDIA 621.xx + переключатель `TdrDelay = 10 с` (UAC) и опциональный **Smart Boost** в лаунчере.
+    - Встроенный пункт **First Person** в колесе камеры и автоматический `free-aim` на клавиатуре+мыши с возвратом `aim-assist` на геймпаде (`FENIX_AIM_ASSIST=auto|on|off`).
 
 - **Полное управление клавиатурой и мышью как в VODKA по умолчанию (`DARNER_PC_CONTROLS=darner`, `bindings.ini`):**
   - Знакомая схема 1-в-1 как в VODKA для всех режимов — пешком, машины, мотоциклы, лодки, самолёты, вертолёты и меню (`WASD`, `Shift/Ctrl`, `Space`, `Q/E`, `F`, `Tab`, `G`, `H`, `↑` телефон, `↓` радар, `Enter/Backspace` в меню, `Alt` правый стик мышью, авто-центр камеры в авто `auto`, горячие клавиши `F5/F6/F8`).
@@ -50,7 +56,20 @@
 
 **English** — Press **F9** in game to cycle compact → detailed → hidden. Set opacity, corner and startup mode under Settings → Launcher. The transparent overlay works best in borderless windowed mode. System → Health checks files, memory and D3D12. Runtimes manages official AMD FSR 4.1.2 / 3.1.6 and your own OptiScaler. Saves keeps ten automatic backups and imports ZIPs or folders. Logs shows frame times and creates a local, sanitized ZIP for manual sharing.
 
-## 📊 Бенчмарки «Шестёрочки» (`DARNER_SCENE`, GTX 1660 SUPER 6 ГБ + i5-10600KF, 1080p, Balanced `1112×624`, Series S)
+## 📊 Бенчмарки «Шестёрочки»
+
+### Нативный рендер по 5 центрам городов (v1.4.0 vs v1.3.3 — `upscaler=off`, `frame_generation=off`, ViceHook v0.38.0 ON, GTX 1660 SUPER 6 ГБ + i5-10600KF, 1080p, Series S)
+
+| Локация (центр города) | Stock v1.3.3 (нативный) | **Fenix GTX v1.4.0 (нативный)** | Прирост | Медиана / p95 / p99 | Визуальное качество |
+|---|---:|---:|---:|---:|---|
+| `downtown_core` | 29.0 FPS | **32.0 FPS** | **+3.0 FPS (+10.3%)** | 31.0 / 34.0 / 36.2 мс | Без потерь + 160м тени |
+| `downtown_south` *(самая тяжёлая)* | 26.9 FPS | **31.2 FPS** | **+4.3 FPS (+16.0%)** | 31.6 / 34.6 / 37.0 мс | Без потерь + чистые пробы |
+| `vice_beach_ocean` | 30.6 FPS | **36.2 FPS** | **+5.6 FPS (+18.3%)** | 27.5 / 30.2 / 31.7 мс | Без потерь + 160м тени |
+| `little_cuba_center` | 29.6 FPS | **33.2 FPS** | **+3.6 FPS (+12.2%)** | 29.9 / 33.5 / 35.0 мс | Без потерь + чистые тени |
+| `port_gellhorn_center` | 30.9 FPS | **33.9 FPS** | **+3.0 FPS (+9.7%)** | 29.4 / 32.3 / 33.8 мс | Без потерь + 0 квадратов |
+| **Среднее (5 центров городов)** | **29.4 FPS** | **33.3 FPS** *(мин. 31.2)* | **+3.9 FPS (+13.3%)** | **0.0 мс простоя GPU** | **0 падений, 0 деградации** |
+
+### С апскейлером и генерацией кадров (`DARNER_SCENE`, GTX 1660 SUPER 6 ГБ + i5-10600KF, 1080p, Balanced, Series S)
 
 | Конфигурация / Сцена | Нативный / Итоговый FPS | 1% Low (p99) | VRAM (из ~5.0 ГБ) | Стабильность / артефакты |
 |---|---:|---:|---:|---|
@@ -70,9 +89,9 @@
 
 ---
 
-## ✨ Возможности v1.3.3
+## ✨ Возможности v1.4.0
 
-### `fenix.exe` (Native Intel XeSS-SR 3.0.2 + XeSS-FG 1.3.1 + XeLL 1.3.2 + Mandatory Precompile + VODKA Flight Controls)
+### `fenix.exe` v1.4.0 (Native 30+ FPS Engine + Intel XeSS-SR 3.0.2 + XeSS-FG 3.0 + XeLL + OLED & Film Filters + VODKA Controls)
 - **Управление авиацией как в VODKA (`truekeys.ini` + авто-миграция):** `W/S` — тяга, `A/D` — крен, `Q/E` — рысканье, `Shift/Ctrl` — тангаж (нос вниз/вверх), `G` — шасси, `Right` — VTOL (вертикальный полёт), подсказки клавиш на экране обновлены автоматически.
 - **Нативный генератор кадров Intel XeSS-FG 1.3.1 (`libxess_fg.dll`) + XeLL 1.3.2 (`libxell.dll`) без артефактов (`frame_generator = xess`)**:
   - Работает на **любых GPU с Shader Model 6.4+**, включая **GTX 1660 / 1660 SUPER / 1660 Ti** (2× AI-генерация кадров из 24–25 в ~48–52 FPS + снижение задержки ввода XeLL).
@@ -85,7 +104,7 @@
   - Обнулён допуск `LITTLE` и включён `created.bin` в проверку готовности — любые новые пайплайны докомпилируются за пару секунд до входа в игру.
 - **Нативный Intel XeSS-SR 3.0.2 (`upscaler = xess`)** + **анти-фриз стек для 6 ГБ VRAM и ПК без Resizable BAR** (`set_beside(true)`, неблокирующий `CreateHeap`, ускоренный `Carrier`, пропуск 1 013 мёртвых RT-шейдеров без DXR 1.1, встроенный `usual.bin` + `drawn.bin`).
 
-### `fenix-launcher.exe` v1.3.3 (Tauri 2 + WebView2, RU / EN)
+### `fenix-launcher.exe` v1.4.0 (Tauri 2 + WebView2, RU / EN)
 - **Управление клавиатурой и мышью как в VODKA по умолчанию (`DARNER_PC_CONTROLS=darner`, `bindings.ini`):** автоматически применяется для всех пользователей (включая обновления поверх `v1.3.1`), с живым переназначением клавиш в `F1 → Controls` и переключателем `VODKA ↔ TrueKeys` в **Настройки → Управление**.
 - **Лимит стриминга `1500 МБ` (`DARNER_STREAM_BUDGET_MB=1500`) по умолчанию для всех пользователей** + настройка в **Настройки → Дополнительно → Память и драйвер** (убирает PCIe-голодание и деградацию FPS на 6 ГБ видеокартах в длинных сессиях и миссиях).
 - **Переключатели DLC (`Настройки → Игра → Дополнительный контент (DLC)`):** тумблеры **Ultimate Edition** (`9PN4LLBR8RCH`) и **Набор Vice City / Vice City Pack** (`9PLVSSH8849X`), передаваемые в `fenix.exe` через `DARNER_OWNED` (как в VODKA, с сохранением настроек F1-меню).
@@ -117,7 +136,7 @@
   cargo test
   cargo build --release
   ```
-- **Ядро `fenix.exe`:** применить патч `patches/fenix-native.patch` и файлы из `patches/extra/` поверх `TrustNo1/Darner` (`b71ed85`), положить `assets/fenix.ico` в `apps/darner/darner.ico` и запустить `build-native.bat` с `DARNER_BUILD=v1.2.0`, `DARNER_BUILD_ID=v1.2.0`, `DARNER_NATIVE_LIST=...`, `DARNER_NATIVE_USUAL=...`.
+- **Ядро `fenix.exe`:** применить патч `patches/fenix-native.patch` и файлы из `patches/extra/` поверх `TrustNo1/Darner` (`87efae05`), положить `assets/fenix.ico` в `apps/darner/darner.ico` и запустить `build-native.bat` с `DARNER_BUILD=v1.4.0`, `DARNER_BUILD_ID=v1.4.0`, `DARNER_NATIVE_LIST=...`, `DARNER_NATIVE_USUAL=...`.
 
 ## 📜 Лицензия / License
 

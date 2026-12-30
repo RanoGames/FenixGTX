@@ -82,12 +82,13 @@ fn take() -> Option<Turn> {
     Some(Turn { _lock: lock })
 }
 
-/// Whether turns are active by env override and adapter vendor.
-fn in_turn(asked: Option<&str>, nvidia: bool) -> bool {
+/// Whether turns are active by env override. Opt-in by default (`FENIX_SET_IN_TURN=1`) because
+/// global `SetPipelineState`/`Present` mutex serialization stalls parallel recording threads by
+/// ~2-3 ms/frame on GTX 16xx; enable if experiencing `nvwgf2umx.dll` `0xC0000409`/`0xC0000005`.
+fn in_turn(asked: Option<&str>, _nvidia: bool) -> bool {
     match asked.map(str::trim) {
-        Some("0" | "off" | "false") => false,
         Some("1" | "on" | "true") => true,
-        _ => nvidia,
+        _ => false,
     }
 }
 
@@ -243,12 +244,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn default_enabled_only_on_nvidia() {
-        assert!(in_turn(None, true));
+    fn opt_in_by_default_and_honors_env() {
+        assert!(!in_turn(None, true));
         assert!(!in_turn(None, false));
         assert!(!in_turn(Some("0"), true));
         assert!(!in_turn(Some("off"), true));
         assert!(in_turn(Some(" 1 "), false));
+        assert!(in_turn(Some("on"), true));
     }
 
     #[test]

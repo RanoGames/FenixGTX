@@ -12,8 +12,8 @@ set "CFLAGS=/utf-8"
 set "CXXFLAGS=/utf-8"
 set "DARNER_D3D12_DIR=d:\Games\GTAVI\Darner\D3D12"
 set "DARNER_NATIVE_USUAL=%ROOT%\usual.bin"
-set "DARNER_BUILD=v1.3.3"
-set "DARNER_BUILD_ID=v1.3.3"
+set "DARNER_BUILD=v1.4.0"
+set "DARNER_BUILD_ID=v1.4.0"
 
 echo [1/2] Building native workspace (darner_native.dll + darner-native.exe)...
 cargo build --release --manifest-path "%ROOT%\native\Cargo.toml"
@@ -25,7 +25,7 @@ echo [2/2] Building fenix.exe (bundling native + D3D12 + pipeline list + Phoenix
 cargo build --release -p darner --bin fenix
 if errorlevel 1 exit /b %ERRORLEVEL%
 
-if not exist "d:\Games\GTAVI\FenixGTX-Native\dist" mkdir "d:\Games\GTAVI\FenixGTX-Native\dist"
-copy /Y "%ROOT%\target\release\fenix.exe" "d:\Games\GTAVI\FenixGTX-Native\dist\fenix.exe" >nul
-echo Deployed fenix.exe to d:\Games\GTAVI\FenixGTX-Native\dist\fenix.exe
+if not exist "%ROOT%\dist" mkdir "%ROOT%\dist"
+copy /Y "%ROOT%\target\release\fenix.exe" "%ROOT%\dist\fenix.exe" >nul
+echo Deployed fenix.exe to %ROOT%\dist\fenix.exe
 exit /b 0
