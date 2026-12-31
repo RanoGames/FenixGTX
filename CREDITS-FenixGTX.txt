@@ -1,4 +1,4 @@
-Fenix GTX Native & Launcher (v1.4.0) — Credits, Attribution & GPL-3.0 Provenance
+Fenix GTX Native & Launcher (v1.4.1) — Credits, Attribution & GPL-3.0 Provenance
 =====================================================================
 
 Fenix GTX Native & Fenix GTX Launcher are free software licensed under the
@@ -115,18 +115,18 @@ Upstream base and open-source contributions integrated in Fenix GTX Native:
      * Launcher (`checks.rs`, `boost.rs`, `logscan.rs`): NVIDIA 621.xx TDR
        warning, `TdrDelay = 10 s` UAC helper, crash markers, and optional Smart Boost.
 
-10. Lossless Native 30+ FPS PC Renderer Optimizations (v1.4.0, December 2026, GPL-3.0-or-later)
+10. Lossless Native 30+ FPS PC Renderer Optimizations (v1.4.0–v1.4.1, December 2026, GPL-3.0-or-later)
     - Author  : Fenix GTX (Sagzhan6213, https://t.me/fenixgtx)
     - Verified across 5 ViceHook city centers on GTX 1660 SUPER 6 GB (non-ReBAR,
       non-DXR 1.1) at 31.2-36.2 native FPS (33.3 FPS avg, zero visual loss):
-      * 8-bit sun shadow tile mask (`ab5455fc6abb804f.compute.hlsl` & `.dxil`),
-        eliminating 32x32 dark tile artifacts on non-DXR 160m sun shadows.
+      * 9-bit lighting-tile sun shadow rasterizer (`ab5455fc6abb804f.compute.hlsl` &
+        `.dxil`) aligned with `darner-pack` / `darner-shader` (`render.pack` version 6 /
+        NVIDIA 7), fixing horizontal black stripe artifacts on NVIDIA GPUs with freshly
+        built v1.4.0 shader packs while keeping 160m no-RT sun shadows clean.
       * Async readback queue (`back.rs`), native pre-tick Reflex sleep bypass
         (`reflex.rs`), non-DXR RT compute pass skip (`light.rs` / `programs.rs`),
         AVX2 upload/constant staging (`carry.rs`), and zero-allocation barrier/
         layout/needed-list paths (`layouts.rs`, `needed.rs`, `alone.rs`).
-      * Pack format compatibility (`version: 5, nvidia: 5`) preserving existing
-        v1.3.3 `render.pack` and `D3DSCache` without rebuild.
       * Opt-in NVIDIA `SetPipelineState`/`Present` serialization (`FENIX_SET_IN_TURN=1`)
         so parallel command-list recording achieves full throughput by default.
 
